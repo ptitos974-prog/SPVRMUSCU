@@ -257,9 +257,72 @@ const PROGRAMS = [
             { name: 'Ischio-jambiers + Mollets', short: 'ischios', items: [S('souleve-roumain', 4, 10, 30), S('fentes', 3, 12, 8), S('abduction', 3, 15, 25), S('mollets', 3, 20)] },
             { name: 'Jambes + Cardio', short: 'jambes + cardio', items: [S('squat', 4, 15), S('kickback', 4, 12, 10), S('hip-thrust', 4, 15), M('tapis', 15)] }
         ]
+    },
+    {
+        id: 'fullbody3', name: 'Full body 3 jours', place: 'Salle', perWeek: 3, levels: [0],
+        days: [
+            { name: 'Jour A : machines guidées', short: 'full body A', items: [S('presse', 3, 12, 50), S('dev-machine', 3, 12, 30), S('tirage-vertical', 3, 12, 30), S('elev-lat', 2, 15, 4), S('crunch', 3, 15)] },
+            { name: 'Jour B : haltères et poulies', short: 'full body B', items: [S('squat-goblet', 3, 12, 12), S('dev-couche-halteres', 3, 12, 10), S('tirage-horizontal', 3, 12, 30), S('curl', 2, 12, 6), S('ext-poulie', 2, 12, 15), S('gainage', 3, 30)] },
+            { name: 'Jour C : jambes, dos, cardio', short: 'full body C', items: [S('leg-curl-assis', 3, 12, 25), S('dev-incline-machine', 3, 12, 25), S('rowing-machine', 3, 12, 30), S('dev-militaire', 3, 12, 6), S('hip-thrust', 3, 15), M('velo', 15)] }
+        ]
+    },
+    {
+        id: 'hautbas', name: 'Haut / bas du corps', place: 'Salle', perWeek: 4,
+        days: [
+            { name: 'Haut du corps A : force', short: 'haut A', items: [S('dev-couche', 4, 8, 30), S('rowing-barre', 4, 8, 30), S('dev-militaire', 3, 10, 8), S('tirage-vertical', 3, 10, 35), S('curl-barre', 3, 10, 15), S('ext-poulie', 3, 12, 15)] },
+            { name: 'Bas du corps A : force', short: 'bas A', items: [S('squat-barre', 4, 8, 40), S('souleve-roumain', 3, 10, 30), S('fentes', 3, 10, 10), S('mollets-machine', 4, 15, 40), S('releve-jambes-chaise', 3, 12)] },
+            { name: 'Haut du corps B : volume', short: 'haut B', items: [S('dev-incline', 4, 10, 12), S('tirage-horizontal', 4, 10, 35), S('elev-lat', 3, 15, 5), S('face-pull', 3, 15, 12), S('curl-marteau', 3, 12, 8), S('barre-front', 3, 10, 15)] },
+            { name: 'Bas du corps B : volume', short: 'bas B', items: [S('presse', 4, 12, 80), S('leg-curl-allonge', 3, 12, 30), S('hip-thrust-barre', 3, 10, 40), S('leg-extension', 3, 12, 35), S('mollets-assis', 4, 15, 30), S('crunch-poulie', 3, 15, 20)] }
+        ]
+    },
+    {
+        id: 'ppl', name: 'Push / Pull / Legs', place: 'Salle', perWeek: 6, levels: [1],
+        days: [
+            { name: 'Push A : pectoraux, épaules, triceps', short: 'push A', items: [S('dev-couche', 4, 8, 40), S('dev-incline', 3, 10, 14), S('dev-epaules-barre', 3, 8, 25), S('elev-lat', 3, 15, 6), S('ext-corde', 3, 12, 20), S('dips', 3, 10)] },
+            { name: 'Pull A : dos, biceps', short: 'pull A', items: [S('tractions', 4, 8), S('rowing-barre', 4, 8, 35), S('tirage-horizontal', 3, 10, 40), S('face-pull', 3, 15, 12), S('curl-barre', 3, 10, 20), S('curl-marteau', 3, 12, 10)] },
+            { name: 'Legs A : quadriceps, mollets', short: 'legs A', items: [S('squat-barre', 4, 8, 50), S('souleve-roumain', 3, 10, 40), S('presse', 3, 12, 90), S('leg-curl-assis', 3, 12, 30), S('mollets-machine', 4, 15, 50), S('releve-jambes', 3, 15)] },
+            { name: 'Push B : volume', short: 'push B', items: [S('dev-incline-barre', 4, 8, 30), S('dev-couche-halteres', 3, 10, 16), S('dev-arnold', 3, 10, 10), S('elev-lat-poulie', 3, 15, 5), S('barre-front', 3, 10, 20), S('ext-poulie-haute', 3, 12, 12)] },
+            { name: 'Pull B : volume', short: 'pull B', items: [S('tirage-vertical-large', 4, 10, 45), S('rowing-t', 4, 8, 30), S('rowing-haltere', 3, 10, 18), S('reverse-pec-deck', 3, 15, 25), S('curl-incline', 3, 12, 8), S('shrug-halteres', 3, 12, 20)] },
+            { name: 'Legs B : ischios, fessiers', short: 'legs B', items: [S('souleve-terre', 3, 6, 60), S('squat-bulgare', 3, 10, 12), S('leg-extension', 3, 12, 40), S('leg-curl-allonge', 3, 12, 30), S('hip-thrust-barre', 3, 10, 50), S('mollets-assis', 4, 15, 30)] }
+        ]
+    },
+    {
+        id: 'maison-halteres', name: 'Maison avec haltères', place: 'Maison', perWeek: 3,
+        days: [
+            { name: 'Haut du corps', short: 'haut maison', items: [S('pompes', 3, 12), S('rowing-haltere', 3, 12, 10), S('dev-militaire', 3, 10, 8), S('curl', 3, 12, 8), S('ext-triceps-haltere', 3, 12, 8)] },
+            { name: 'Bas du corps', short: 'bas maison', items: [S('squat-sumo', 3, 12, 12), S('fentes', 3, 10, 8), S('souleve-roumain-halteres', 3, 12, 10), S('hip-thrust', 3, 15), S('mollets', 3, 20)] },
+            { name: 'Corps entier + abdos', short: 'full maison', items: [S('fentes-marchees', 3, 12, 8), S('pompes-pike', 3, 8), S('curl-marteau', 3, 12, 8), S('kickback-triceps', 3, 12, 5), S('russian-twist', 3, 20), S('gainage', 3, 40)] }
+        ]
+    },
+    {
+        id: 'poids-du-corps', name: 'Poids du corps (sans matériel)', place: 'Maison', perWeek: 4,
+        days: [
+            { name: 'Pousser + abdos', short: 'pousser', items: [S('pompes', 4, 10), S('pompes-inclinees', 3, 12), S('pompes-pike', 3, 8), S('dips-banc', 3, 12), S('crunch', 3, 20), S('gainage', 3, 30)] },
+            { name: 'Jambes et fessiers', short: 'jambes', items: [S('squat', 4, 20), S('fentes-arriere', 3, 12), S('squat-saute', 3, 12), S('pont-unijambiste', 3, 12), S('chaise-murale', 3, 40), S('mollets', 4, 20)] },
+            { name: 'Dos, ischios et gainage', short: 'dos + gainage', items: [S('superman', 3, 15), S('leg-curl-serviette', 3, 12), S('dead-bug', 3, 12), S('gainage-lateral', 3, 30), S('releve-jambes', 3, 15), S('mountain-climbers', 3, 20)] },
+            { name: 'Cardio maison', short: 'cardio maison', items: [M('jumping-jacks', 10), M('burpees', 5), M('montees-genoux', 8), S('mountain-climbers', 3, 30), S('crunch-velo', 3, 20)] }
+        ]
+    },
+    {
+        id: 'cardio-hiit', name: 'Cardio & HIIT', place: 'Salle', perWeek: 3,
+        days: [
+            { name: 'Endurance douce', short: 'endurance', items: [M('velo', 30), M('elliptique', 15), S('gainage', 3, 30), S('crunch', 3, 15)] },
+            { name: 'Intervalles sur machines', short: 'intervalles', items: [M('rameur', 15), M('air-bike', 10), M('ski-erg', 10), S('mountain-climbers', 3, 30)] },
+            { name: 'Circuit HIIT', short: 'circuit hiit', items: [M('corde', 8), M('burpees', 6), M('battle-ropes', 6), M('traineau', 6), S('russian-twist', 3, 20)] }
+        ]
+    },
+    {
+        id: 'dos-posture', name: 'Dos & posture', place: 'Maison', perWeek: 3,
+        days: [
+            { name: 'Renforcement du dos', short: 'dos', items: [S('rowing-elastique', 3, 15), S('superman', 3, 12), S('rotation-externe', 3, 15), S('rowing-haltere', 3, 12, 8), S('dead-bug', 3, 12)] },
+            { name: 'Gainage et lombaires', short: 'gainage', items: [S('gainage', 3, 30), S('gainage-lateral', 3, 25), S('superman', 3, 15), S('hip-thrust', 3, 15), S('dead-bug', 3, 12)] },
+            { name: 'Épaules et haut du dos', short: 'épaules', items: [S('oiseau', 3, 15, 3), S('rotation-externe', 3, 15), S('rowing-elastique', 3, 15), S('pompes-inclinees', 3, 10), S('shrug-halteres', 3, 12, 8)] }
+        ]
     }
 ];
 const LEVELS = ['Débutant', 'Avancé'];
+// Un programme peut se limiter à certains niveaux avec levels: [0] (débutant) ou [1] (avancé).
+const programsForLevel = lvl => PROGRAMS.filter(p => !p.levels || p.levels.includes(lvl));
 
 // Niveau avancé : une série de plus, charges +15 %, cardio +5 min
 function getDays(programId, level) {

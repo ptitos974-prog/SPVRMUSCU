@@ -6,7 +6,7 @@
    le bouton ‹ revient à l'écran précédent.
    ========================================================================== */
 
-const APP_VERSION = 'v8';
+const APP_VERSION = 'v9';
 const DATA_VERSION = 4;   // format des données sauvegardées / exportées
 const STORAGE_KEY = 'muscuProV2';
 const DRAFT_KEY = 'muscuProDraftV2';

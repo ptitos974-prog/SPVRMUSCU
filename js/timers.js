@@ -131,7 +131,7 @@ function addPlanned(date, src, name) {
 }
 function planOptions(lvl = 0) {
     const opts = data.sessions.map(x => ({ src: { mine: x.id }, name: x.name, sub: 'Ma séance' }));
-    PROGRAMS.forEach(p => getDays(p.id, lvl).forEach((d, i) => opts.push({ src: { pid: p.id, lvl, idx: i }, name: d.name, sub: `${p.name} · ${LEVELS[lvl]} · Jour ${i + 1}` })));
+    programsForLevel(lvl).forEach(p => getDays(p.id, lvl).forEach((d, i) => opts.push({ src: { pid: p.id, lvl, idx: i }, name: d.name, sub: `${p.name} · ${LEVELS[lvl]} · Jour ${i + 1}` })));
     return opts;
 }
 function openModal(m) {

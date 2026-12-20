@@ -92,7 +92,7 @@ const placeIcon = p => (p === 'Salle' ? '🏢' : p === 'Maison' ? '🏠' : '🌳
 // Page « Programmes » : on choisit d'abord le niveau, puis le programme.
 function viewPrograms() {
     const lvl = Number(ui.progLevel) || 0;
-    const list = PROGRAMS.filter(p => ui.progPlace === 'Tous' || p.place === ui.progPlace);
+    const list = programsForLevel(lvl).filter(p => ui.progPlace === 'Tous' || p.place === ui.progPlace);
     return `<div class="seg">${LEVELS.map((l, i) => `<button class="${lvl === i ? 'on' : ''}" data-act="progLevel" data-v="${i}"><span class="stars">${LEVEL_STARS[i]}</span> ${l}</button>`).join('')}</div>
         <div class="muted" style="margin:-4px 0 8px">${LEVEL_INFO[lvl]}</div>
         <div class="chips">${['Tous', 'Salle', 'Maison'].map(pl => `<button class="chip sm ${ui.progPlace === pl ? 'active' : ''}" data-act="ui" data-key="progPlace" data-val="${pl}">${pl === 'Tous' ? 'Tous les lieux' : placeIcon(pl) + ' ' + pl}</button>`).join('')}</div>
@@ -112,7 +112,7 @@ function viewPrograms() {
 function viewProgram(params) {
     const p = PROGRAMS.find(x => x.id === params.pid);
     if (!p) return '<div class="empty">Programme introuvable.</div>';
-    const lvl = Math.min(Math.max(Number(params.lvl) || 0, 0), LEVELS.length - 1), days = getDays(p.id, lvl), other = (lvl + 1) % LEVELS.length;
+    const lvl = Math.min(Math.max(Number(params.lvl) || 0, 0), LEVELS.length - 1), days = getDays(p.id, lvl), other = (lvl + 1) % LEVELS.length, canOther = !p.levels || p.levels.includes(other);
     return `<div class="banner"><div class="bt">${esc(p.name)}</div>
         <div class="bm">${placeIcon(p.place)} ${esc(p.place)} · <span class="stars">${LEVEL_STARS[lvl]}</span> ${LEVELS[lvl]}</div>
         <div class="bs">${days.length} jours d’entraînement (${p.perWeek} séances par semaine)</div>
@@ -123,7 +123,7 @@ function viewProgram(params) {
             return `<div class="card" data-act="day" data-pid="${esc(p.id)}" data-lvl="${lvl}" data-idx="${i}"><div class="ring ${ringClass(pct)}">${pct}%</div>
                 <div class="grow"><div class="muted">Jour ${i + 1}</div><div class="name">${esc(d.name)}</div><div class="muted">${d.items.length} exercices · ~ ${fmtDuration(dayMinutes(d))}</div></div><span class="arrow">›</span></div>`;
         }).join('')}
-        <button class="btn outline" style="margin-top:6px" data-act="program" data-pid="${esc(p.id)}" data-lvl="${other}">Voir le niveau ${LEVELS[other].toLowerCase()}</button>`;
+        ${canOther ? `<button class="btn outline" style="margin-top:6px" data-act="program" data-pid="${esc(p.id)}" data-lvl="${other}">Voir le niveau ${LEVELS[other].toLowerCase()}</button>` : ''}`;
 }
 
 // ---------- Mes séances ----------

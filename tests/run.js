@@ -29,7 +29,7 @@ vm.createContext(sandbox);
 
 const source = FILES.map(f => fs.readFileSync(path.join(jsDir, f + '.js'), 'utf8')).join('\n') + `
 ;({ suggestKg, loadStep, getDays, cleanItem, cleanEntry, cleanLog, sanitize, weekStart, weeklySeries, safeUrl, dayMinutes, fmtDuration, itemLabel,
-    freshData, dayKey, PROGRAMS, LEVELS, EXERCISES, getExercise, allExercises, ui, render, go, setTab, startWorkout, finishWorkout,
+    freshData, dayKey, PROGRAMS, programsForLevel, LEVELS, EXERCISES, getExercise, allExercises, ui, render, go, setTab, startWorkout, finishWorkout,
     setData: v => { data = v; }, getData: () => data, getWorkout: () => workout, getStack: () => stack, setWorkout: v => { workout = v; } })`;
 const A = vm.runInContext(source, sandbox, { filename: 'muscupro-bundle.js' });
 const plain = x => JSON.parse(JSON.stringify(x));
@@ -50,6 +50,29 @@ test('programmes : tous les exercices référencés existent', () => {
 test('149 exercices, ids uniques', () => {
     assert.strictEqual(A.EXERCISES.length, 149);
     assert.strictEqual(new Set(A.EXERCISES.map(e => e.id)).size, A.EXERCISES.length);
+});
+test('programmes : cardio en minutes, force en séries, ids uniques, assez de choix par niveau', () => {
+    const ids = A.PROGRAMS.map(p => p.id);
+    assert.strictEqual(new Set(ids).size, ids.length);
+    assert.strictEqual(A.PROGRAMS.length, 11);
+    A.PROGRAMS.forEach(p => {
+        assert(p.days.length >= 3 && p.perWeek >= 3, p.id);
+        p.days.forEach(d => {
+            assert(d.items.length >= 4, `${p.id} / ${d.name}`);
+            d.items.forEach(it => {
+                const e = A.getExercise(it.id);
+                assert(e, it.id);
+                if (e.type === 'cardio') assert(it.min > 0 && !it.sets, `${p.id}/${it.id} doit être en minutes`);
+                else assert(it.sets > 0 && it.reps > 0 && !it.min, `${p.id}/${it.id} doit avoir séries et répétitions`);
+            });
+        });
+    });
+    A.LEVELS.forEach((l, i) => {
+        const list = A.programsForLevel(i);
+        assert(list.length >= 10, `${l}: ${list.length} programmes`);
+        assert(list.some(p => p.place === 'Salle') && list.some(p => p.place === 'Maison'), `${l}: salle et maison`);
+    });
+    assert(A.programsForLevel(0).every(p => p.id !== 'ppl') && A.programsForLevel(1).every(p => p.id !== 'fullbody3'));
 });
 test('getDays : niveau avancé = +1 série, +15 % de charge, +5 min de cardio ; programmes inchangés', () => {
     const before = JSON.stringify(A.PROGRAMS);
@@ -164,12 +187,14 @@ test('écrans : page Programmes par niveau, détail d’un programme, plan du jo
     A.ui.trainTab = 'programs'; A.ui.progLevel = 0; A.ui.progPlace = 'Tous'; A.setTab('train', true);
     let html = els.view.innerHTML;
     assert(html.includes('Programmes niveau débutant'));
-    A.PROGRAMS.forEach(p => assert(html.includes(p.name.replace(/&/g, '&amp;')), p.name));
+    A.programsForLevel(0).forEach(p => assert(html.includes(p.name.replace(/&/g, '&amp;')), p.name));
+    assert(!html.includes('Push / Pull / Legs'), 'PPL réservé au niveau avancé');
     A.ui.progLevel = 1; A.render();
     assert(els.view.innerHTML.includes('Programmes niveau avancé'));
+    assert(els.view.innerHTML.includes('Push / Pull / Legs') && !els.view.innerHTML.includes('Full body 3 jours'));
     A.ui.progPlace = 'Maison'; A.render();
     html = els.view.innerHTML;
-    assert(html.includes('Perte de poids') && !html.includes('Prise de masse'));
+    assert(html.includes('Perte de poids') && html.includes('Poids du corps') && html.includes('Dos &amp; posture') && !html.includes('Prise de masse'));
     A.go('program', { pid: 'masse', lvl: 1 });
     assert(els.view.innerHTML.includes('Push : pectoraux'));
     A.go('day', { pid: 'masse', lvl: 1, idx: 0 });

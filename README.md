@@ -6,7 +6,7 @@ suivi (calendrier, poids, mensurations) et analyse des muscles travaillés. Fonc
 ## Écrans
 
 - **Entraînements** : tableau de bord (séances de la semaine, séances prévues, calendrier, courbe de poids, réglages), « Mes séances », historique et **Programmes**.
-- **Programmes** : on choisit le niveau (Débutant / Avancé), éventuellement le lieu, puis un des 4 programmes ; chaque programme liste ses jours d'entraînement.
+- **Programmes** : on choisit le niveau (Débutant / Avancé), éventuellement le lieu, puis un des 11 programmes ; chaque programme liste ses jours d'entraînement.
 - **Plan du jour** : liste des exercices avec vignette du muscle ciblé, séries × reps × kg, % réalisé, bouton « Commencer l'entraînement ».
 - **Séance** : saisie kg / reps, cases à cocher, progression, reprise si l'app est fermée.
 - **Exercices** : catégories, recherche, feuille « Personnalise tes entraînements » (lieu, muscles, équipement), création d'une séance depuis les filtres, favoris.
@@ -44,7 +44,7 @@ Si tu avais un ancien raccourci, supprime-le puis recrée-le.
 
 ## Mettre à jour
 
-À chaque publication, change `CACHE_VERSION` dans `sw.js` (ex. `muscupro-v9`) et ajoute tout nouveau fichier de `js/` à `ASSETS`. L'app se recharge d'elle-même une fois.
+À chaque publication, change `CACHE_VERSION` dans `sw.js` (ex. `muscupro-v10`) et ajoute tout nouveau fichier de `js/` à `ASSETS`. L'app se recharge d'elle-même une fois.
 
 ## Personnaliser
 
@@ -91,3 +91,21 @@ Repères indicatifs : ne remplace pas l'avis d'un coach ou d'un médecin.
 - Barre d'actions fixe déclarée par chaque vue (`foot(...)`) au lieu d'une extraction par expression régulière.
 - Code découpé en modules (`js/core.js`, `train.js`, `library.js`, `analysis.js`, `timers.js`, `app.js`) et tests automatiques (`node tests/run.js`).
 - Avertissement de sécurité dans l'app et taille des données affichée dans la sauvegarde.
+
+## v9 : 7 nouveaux programmes (11 au total)
+| Programme | Lieu | Séances / sem. | Niveau |
+|---|---|---|---|
+| Renforcement musculaire général | Salle | 4 | Débutant, Avancé |
+| Prise de masse (machines) | Salle | 3 | Débutant, Avancé |
+| Perte de poids | Maison | 4 | Débutant, Avancé |
+| Fessiers & jambes | Salle | 3 | Débutant, Avancé |
+| **Full body 3 jours** | Salle | 3 | Débutant |
+| **Haut / bas du corps** | Salle | 4 | Débutant, Avancé |
+| **Push / Pull / Legs** | Salle | 6 | Avancé |
+| **Maison avec haltères** | Maison | 3 | Débutant, Avancé |
+| **Poids du corps (sans matériel)** | Maison | 4 | Débutant, Avancé |
+| **Cardio & HIIT** | Salle | 3 | Débutant, Avancé |
+| **Dos & posture** | Maison | 3 | Débutant, Avancé |
+
+- Un programme peut être réservé à un niveau avec `levels: [0]` (débutant) ou `levels: [1]` (avancé) dans `PROGRAMS` ; sans cette propriété il apparaît aux deux niveaux.
+- Les tests vérifient que chaque exercice existe, que le cardio est exprimé en minutes et la musculation en séries × répétitions.
