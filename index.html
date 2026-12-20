@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#2F4A6D">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="MuscuPro">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="apple-touch-icon" href="icon-180.png">
+    <link rel="icon" type="image/png" href="icon-192.png">
+    <title>MuscuPro</title>
+    <link rel="stylesheet" href="css/style.css?v=8">
+</head>
+<body>
+    <div id="app">
+        <header id="header">
+            <button id="back" aria-label="Retour" hidden>‹</button>
+            <h1 id="title">MuscuPro</h1>
+        </header>
+
+        <main id="view"></main>
+
+        <div id="restbar" role="timer" hidden></div>
+        <div id="foot"></div>
+
+        <nav id="tabs">
+            <button data-tab="train"><span>🏋️</span>Entraînements</button>
+            <button data-tab="exercises"><span>📖</span>Exercices</button>
+            <button data-tab="analysis"><span>📊</span>Analyse</button>
+        </nav>
+    </div>
+
+    <div id="toast" class="toast"></div>
+    <script src="js/data.js?v=8"></script>
+    <script src="js/body.js?v=8"></script>
+    <script src="js/core.js?v=8"></script>
+    <script src="js/train.js?v=8"></script>
+    <script src="js/library.js?v=8"></script>
+    <script src="js/analysis.js?v=8"></script>
+    <script src="js/timers.js?v=8"></script>
+    <script src="js/app.js?v=8"></script>
+</body>
+</html>
