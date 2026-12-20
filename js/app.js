@@ -16,6 +16,7 @@ document.addEventListener('click', e => {
         case 'ui': ui[d.key] = d.val; render(); break;
         case 'day': go('day', { ...srcFrom(d), plannedId: d.pl || null }); break;
         case 'start': startWorkout(d); break;
+        case 'abandon': abandonWorkout(); break;
         case 'resume': playLog = false; go('play'); break;
         case 'toList': playLog = false; stack.pop(); go('workout'); break;
         case 'toPlay': stack.pop(); go('play'); break;
@@ -106,6 +107,12 @@ document.addEventListener('click', e => {
         case 'openPlan': openModal({ type: 'pick', date: d.date || dayKey(), lvl: Number(ui.progLevel) || 0 }); break;
         case 'planDay': { const src = srcFrom(d); openModal({ type: 'plan', src, name: srcName(src), date: dayKey() }); break; }
         case 'planSet': { const o = planOptions(modal.lvl || 0)[Number(d.i)]; if (o && addPlanned(($('mdate') || {}).value || '', o.src, o.name)) closeModal(); break; }
+        case 'planCreate': {   // créer sa propre séance pour la date choisie
+            const dv = ($('mdate') || {}).value || modal.date;
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(dv) || dv < dayKey()) { toast('⚠️ Choisis une date à partir d’aujourd’hui'); break; }
+            const mEl = $('modal'); if (mEl) mEl.remove(); modal = null;
+            openBuilder(null); builder.planDate = dv; render(); break;
+        }
         case 'planConfirm': if (addPlanned(($('mdate') || {}).value || '', modal.src, modal.name)) closeModal(); break;
         case 'planDel': data.planned = data.planned.filter(p => p.id !== d.id); saveData(); openModal(modal); break;
         case 'planGo': { const p = data.planned.find(x => x.id === d.id); if (p) { const m = $('modal'); if (m) m.remove(); modal = null; go('day', { ...p.src, plannedId: p.id }); } break; }
@@ -118,12 +125,8 @@ document.addEventListener('click', e => {
         case 'restAdd': if (rest) { rest.end += Number(d.d) * 1000; if (Number(d.d) > 0) rest.total += Number(d.d); rest.shown = -1; restTick(); } break;
         case 'restStop': stopRest(false); break;
 
-        // Historique et programme de la semaine
+        // Historique et programmation d'une semaine
         case 'delLog': deleteLog(d.id); break;
-        case 'weekNav': ui.weekOffset = Math.max(-8, Math.min(8, ui.weekOffset + Number(d.d))); render(true); break;
-        case 'openWeek': openModal({ type: 'week', lvl: Number(ui.progLevel) || 0 }); break;
-        case 'weekLvl': modal.lvl = Number(d.v); openModal(modal); break;
-        case 'weekSet': if (scheduleWeek(d.pid, modal.lvl || 0, ui.weekOffset)) closeModal(); break;
         case 'weekFrom': if (scheduleWeek(d.pid, Number(d.lvl), ui.weekOffset)) { ui.trainTab = 'dash'; setTab('train', true); } break;
     }
 });

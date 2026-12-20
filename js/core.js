@@ -6,7 +6,7 @@
    le bouton ‹ revient à l'écran précédent.
    ========================================================================== */
 
-const APP_VERSION = 'v10';
+const APP_VERSION = 'v11';
 const DATA_VERSION = 4;   // format des données sauvegardées / exportées
 const STORAGE_KEY = 'muscuProV2';
 const DRAFT_KEY = 'muscuProDraftV2';
@@ -48,7 +48,7 @@ function safeUrl(u) {
     try { const x = new URL(s); return ['http:', 'https:'].includes(x.protocol) && x.hostname.includes('.') ? x.href : ''; } catch (e) { return ''; }
 }
 function cleanEx(x) {
-    if (!isObj(x) || typeof x.id !== 'string' || typeof x.name !== 'string' || !x.name.trim()) return null;
+    if (!isObj(x) || typeof x.id !== 'string' || !/^[\w-]{1,40}$/.test(x.id) || EXERCISES.some(b => b.id === x.id) || typeof x.name !== 'string' || !x.name.trim()) return null;   // id sûr : il est écrit dans des attributs HTML
     const group = GROUP_NAMES.includes(x.group) ? x.group : 'Poitrine';
     const zl = v => (Array.isArray(v) ? v : []).filter(z => ZONES.includes(z));
     return {
@@ -266,7 +266,7 @@ function render(keep) {
     $('back').hidden = stack.length === 1;
     $('app').classList.toggle('full', screen === 'timer');   // minuteur : plein écran, sans barre d'onglets
     document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
-    if (screen !== 'workout' && screen !== 'play' && rest) stopRest(false);
+    if (rest && (!workout || screen === 'timer')) stopRest(false);   // le repos continue pendant qu'on consulte une fiche exercice
     let html = '', title = 'MuscuPro';
     curFoot = '';
     switch (screen) {

@@ -24,15 +24,14 @@ function viewDash() {
     const plural = (n, w) => `${n} ${w}${n > 1 ? 's' : ''}`;
     let html = '';
     if (workout) {
-        html += `<div class="card warn" data-act="resume"><div class="grow"><div class="name">▶️ Séance en cours</div><div class="muted">${esc(workout.day.name)} · toucher pour reprendre</div></div><span class="arrow">›</span></div>`;
+        html += `<div class="card warn" data-act="resume"><div class="grow"><div class="name">▶️ Séance en cours</div><div class="muted">${esc(workout.day.name)} · toucher pour reprendre</div></div><span class="arrow">›</span></div>
+            <button class="link" style="margin:-4px 0 10px;color:var(--danger)" data-act="abandon">Abandonner cette séance</button>`;
     }
     html += `<div class="banner">
         <div class="bt">${week ? plural(week, 'séance') + ' cette semaine' : 'Prêt pour une séance ?'}</div>
         <div class="bm">${plural(data.logs.length, 'séance')} au total · ${plural(data.sessions.length, 'séance')} perso</div>
         <div class="bs">Lance un programme prêt à l’emploi ou crée ta propre séance.</div></div>
         <div class="quick"><button data-act="ui" data-key="trainTab" data-val="programs"><span>🎯</span>Programmes</button><button data-act="newSession"><span>＋</span>Ma séance</button><button data-act="openPlan"><span>📅</span>Planifier</button><button data-act="toTimer"><span>⏱</span>Minuteur</button></div>`;
-
-    html += viewWeek();
 
     html += `<div class="section">Calendrier d'entraînement</div>${calendar()}`;
 
@@ -65,30 +64,13 @@ function calendar() {
         }).join('')}</div><p class="muted center" style="margin-top:6px">Touche un jour pour voir ou planifier une séance.</p>`;
 }
 
-// ---------- Programme de la semaine (lundi → dimanche) ----------
+// ---------- Programmer une semaine (lundi → dimanche) : les séances apparaissent dans le calendrier ----------
 const WEEK_PATTERNS = { 1: [2], 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 4, 5], 6: [0, 1, 2, 3, 4, 5], 7: [0, 1, 2, 3, 4, 5, 6] };
 
 function weekRange(offset = 0) {
     const monday = weekStart(); monday.setDate(monday.getDate() + offset * 7);
     const keys = Array.from({ length: 7 }, (_, i) => { const d = new Date(monday); d.setDate(monday.getDate() + i); return dayKey(d); });
     return { keys, label: `${fmtDate(keys[0])} – ${fmtDate(keys[6])}` };
-}
-
-function viewWeek() {
-    const off = ui.weekOffset, { keys, label } = weekRange(off), today = dayKey();
-    const rows = keys.map((k, i) => {
-        const logs = data.logs.filter(l => l.date === k), pl = data.planned.filter(p => p.date === k);
-        let items = logs.map(l => `<div class="wit" data-act="calDay" data-date="${k}"><div class="ring sm ${ringClass(logPct(l))}">${logPct(l)}%</div>
-                <div class="grow"><div class="name">${esc(l.name)}</div><div class="muted">Fait · ${l.done}/${l.total} séries</div></div></div>`).join('')
-            + pl.map(p => `<div class="wit" data-act="day" ${srcAttrs(p.src)} data-pl="${esc(p.id)}"><div class="dbadge sm">📅</div>
-                <div class="grow"><div class="name">${esc(p.name)}</div><div class="muted">Prévu · toucher pour commencer</div></div><span class="arrow">›</span></div>`).join('');
-        if (!items) items = `<div class="wit rest" data-act="calDay" data-date="${k}"><span class="muted">${k < today ? '—' : 'Repos · toucher pour planifier'}</span></div>`;
-        return `<div class="wday ${k === today ? 'today' : ''}"><div class="wd"><b>${DAYS[i]}</b><span>${Number(k.slice(8))}</span></div><div class="wc">${items}</div></div>`;
-    }).join('');
-    return `<div class="section row-between"><span>Programme de la semaine</span><button class="link" data-act="openWeek">Programmer ›</button></div>
-        <div class="cal-head"><button data-act="weekNav" data-d="-1" aria-label="Semaine précédente">‹</button><span>${off === 0 ? 'Cette semaine' : label}</span><button data-act="weekNav" data-d="1" aria-label="Semaine suivante">›</button></div>
-        ${off === 0 ? `<div class="muted center" style="margin:-4px 0 8px">${label}</div>` : ''}
-        <div class="week">${rows}</div>`;
 }
 
 // Répartit les jours d'un programme sur les jours restants de la semaine affichée.
@@ -203,11 +185,12 @@ function viewBuilder() {
         return `<div class="block"><div class="bhead">${exerciseThumb(e)}<div class="name grow">${esc(e.name)}</div>
             <button class="mini" data-act="bmove" data-i="${i}" data-d="-1" aria-label="Monter">▲</button><button class="mini" data-act="bmove" data-i="${i}" data-d="1" aria-label="Descendre">▼</button><button class="mini del" data-act="bdel" data-i="${i}" aria-label="Retirer">✕</button></div>${fields}</div>`;
     }).join('');
-    return `<input class="input" id="bname" data-bf="name" autocomplete="off" name="seance-nom" maxlength="50" placeholder="Nom de la séance (ex. Pectoraux + triceps)" value="${esc(builder.name)}">
+    const plan = builder.planDate ? `<div class="notice" style="margin:0 0 10px">📅 Cette séance sera planifiée le <b>${esc(fmtLong(builder.planDate))}</b>.</div>` : '';
+    return plan + `<input class="input" id="bname" data-bf="name" autocomplete="off" name="seance-nom" maxlength="50" placeholder="Nom de la séance (ex. Pectoraux + triceps)" value="${esc(builder.name)}">
         <div class="section">Exercices (${builder.items.length})</div>
         ${items || '<div class="empty">Aucun exercice. Ajoute-en avec le bouton ci-dessous.</div>'}
         <button class="btn outline" data-act="addEx">＋ AJOUTER DES EXERCICES</button>
-        ${foot(`<button class="btn" data-act="saveSession">ENREGISTRER LA SÉANCE</button>`)}`;
+        ${foot(`<button class="btn" data-act="saveSession">${builder.planDate ? 'ENREGISTRER ET PLANIFIER' : 'ENREGISTRER LA SÉANCE'}</button>`)}`;
 }
 function saveSession() {
     if (!builder.items.length) { toast('⚠️ Ajoute au moins un exercice'); return; }
@@ -217,7 +200,15 @@ function saveSession() {
         const s = data.sessions.find(x => x.id === builder.id);
         if (s) { s.name = name; s.items = items; }
         data.planned.forEach(p => { if (p.src.mine === builder.id) p.name = name; });
-    } else data.sessions.push({ id: 's' + Date.now().toString(36), name, items });
+    } else {
+        const id = 's' + Date.now().toString(36);
+        data.sessions.push({ id, name, items });
+        if (builder.planDate && addPlanned(builder.planDate, { mine: id }, name)) {   // créée depuis le calendrier : planifiée directement
+            const d = builder.planDate;
+            saveData(); builder = null; ui.trainTab = 'dash'; setTab('train', true); toast(`✅ Séance créée et planifiée : ${fmtDate(d)}`);
+            return;
+        }
+    }
     saveData(); builder = null; ui.trainTab = 'mine'; setTab('train', true); toast('✅ Séance enregistrée');
 }
 function deleteSession(id) {
@@ -290,6 +281,7 @@ function startWorkout(ds) {
     const src = srcFrom(ds);
     const c = dayContext(src);
     if (!c) { toast('Séance introuvable'); return; }
+    if (workout && !confirm('Une séance est déjà en cours. La remplacer ?\nLes séries déjà cochées seront perdues.')) return;
     const entries = c.day.items.flatMap(it => {
         if (it.min) return [{ exId: it.id, setIdx: 0, cardio: true, minutes: String(it.min), done: false }];
         return Array.from({ length: it.sets }, (_, i) => ({ exId: it.id, setIdx: i, reps: String(it.reps), weight: String(it.kg), tReps: String(it.reps), tKg: String(it.kg), up: !!it.up, down: !!it.down, done: false }));
@@ -301,6 +293,13 @@ function startWorkout(ds) {
     c.day.items.forEach(it => { if (it.rest !== undefined) workout.rests[it.id] = it.rest; });
     saveDraft();
     go('play');
+}
+function abandonWorkout() {
+    if (!workout) return;
+    const n = workout.entries.filter(e => e.done).length;
+    if (!confirm(`Abandonner la séance « ${workout.day.name} » ?${n ? `\n${n} série(s) cochée(s) ne seront pas enregistrées.` : ''}`)) return;
+    workout = null; playLog = false; saveDraft(); stopRest(false);
+    ui.trainTab = 'dash'; setTab('train'); toast('🗑️ Séance abandonnée');
 }
 function saveDraft() {
     try { workout ? localStorage.setItem(DRAFT_KEY, JSON.stringify(workout)) : localStorage.removeItem(DRAFT_KEY); } catch (e) { /* ignore */ }
@@ -327,6 +326,7 @@ function viewWorkout() {
                 ${it.min ? '' : `<div class="restline">⏱ Repos <select data-exrest="${it.id}">${REST_CHOICES.map(v => `<option value="${v}" ${restFor(it.id) === v ? 'selected' : ''}>${v ? v + ' s' : 'Aucun'}</option>`).join('')}</select></div>`}
                 ${it.min ? '' : `<div class="set head"><span>Série</span><span>Kg</span><span>${sec ? 'Sec' : 'Reps'}</span><span>OK</span></div>`}${rows}</div>`;
         }).join('')}
+        <button class="link" style="margin-top:10px;color:var(--danger)" data-act="abandon">Abandonner la séance</button>
         ${foot(`<button class="btn" data-act="finish">TERMINER LA SÉANCE</button>`)}`;
 }
 // ---------- Mode guidé : un exercice / une série à la fois ----------
@@ -385,6 +385,7 @@ function viewPlay() {
         ${ne ? `<div class="pnext">Ensuite : <b>${esc(getExercise(ne.exId).name)}</b>${ne.cardio ? '' : ` · série ${E.filter(x => x.exId === ne.exId).indexOf(ne) + 1}`}</div>` : ''}
         <div class="chips" style="margin-top:8px"><span class="muted rl">⏱ Repos de cet exercice</span>${REST_CHOICES.map(v => `<button class="chip sm ${restFor(en.exId) === v ? 'active' : ''}" data-act="setExRest" data-v="${v}">${v ? v + ' s' : 'Off'}</button>`).join('')}</div>
         <button class="link" style="margin-top:6px" data-act="toList">☰ Voir la liste complète</button>
+        <button class="link" style="margin-top:6px;color:var(--danger)" data-act="abandon">Abandonner la séance</button>
         ${foot(`${buttons}`)}`;
 }
 function playDone() {

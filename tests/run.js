@@ -29,8 +29,7 @@ vm.createContext(sandbox);
 
 const source = FILES.map(f => fs.readFileSync(path.join(jsDir, f + '.js'), 'utf8')).join('\n') + `
 ;({ suggestKg, loadStep, getDays, cleanItem, cleanEntry, cleanLog, sanitize, weekStart, weeklySeries, safeUrl, dayMinutes, fmtDuration, itemLabel,
-    freshData, dayKey, PROGRAMS, programsForLevel, LEVELS, EXERCISES, getExercise, allExercises, ui, render, go, setTab, startWorkout, finishWorkout, deleteLog, scheduleWeek, weekRange, viewWeek,
-    setData: v => { data = v; }, getData: () => data, getWorkout: () => workout, getStack: () => stack, setWorkout: v => { workout = v; } })`;
+    freshData, dayKey, PROGRAMS, programsForLevel, LEVELS, EXERCISES, getExercise, allExercises, ui, render, go, setTab, startWorkout, finishWorkout, abandonWorkout, openModal, modalBody, saveSession, cleanEx, openBuilder, getBuilder: () => builder, setModal: v => { modal = v; }, deleteLog, scheduleWeek, weekRange,     setData: v => { data = v; }, getData: () => data, getWorkout: () => workout, getStack: () => stack, setWorkout: v => { workout = v; } })`;
 const A = vm.runInContext(source, sandbox, { filename: 'muscupro-bundle.js' });
 const plain = x => JSON.parse(JSON.stringify(x));
 
@@ -78,7 +77,7 @@ test('getDays : niveau avancé = +1 série, +15 % de charge, +5 min de cardio ; 
     const before = JSON.stringify(A.PROGRAMS);
     const d0 = A.getDays('general', 0)[0].items[0], d1 = A.getDays('general', 1)[0].items[0];
     assert.strictEqual(d1.sets, d0.sets + 1);
-    assert.strictEqual(d1.kg, Math.round(d0.kg * 1.15 * 2) / 2);
+    assert(d1.kg % 2.5 === 0 && Math.abs(d1.kg - d0.kg * 1.15) <= 1.25, 'charge avancée sur un palier chargeable : ' + d1.kg);
     const c0 = A.getDays('general', 0)[3].items[0], c1 = A.getDays('general', 1)[3].items[0];
     assert.strictEqual(c1.min, c0.min + 5);
     assert.strictEqual(JSON.stringify(A.PROGRAMS), before);
@@ -181,7 +180,7 @@ test('écrans : le tableau de bord ne propose plus de programme imposé', () => 
     const html = els.view.innerHTML;
     assert(html.includes('Prêt pour une séance'));
     assert(!html.includes('Entraînement suivant'));
-    assert(html.includes('Programme de la semaine') && html.includes('Cette semaine'));
+    assert(!html.includes('Programme de la semaine') && !html.includes('weekNav'), 'plus de programme de la semaine en première page');
     assert(!html.includes('Renforcement musculaire général'));
 });
 test('écrans : page Programmes par niveau, détail d’un programme, plan du jour', () => {
@@ -247,19 +246,6 @@ test('programme de la semaine : répartition des jours d’un programme', () => 
     assert.strictEqual(A.scheduleWeek('inconnu', 0, 1), false);
     assert(JSON.parse(store.muscuProV2).planned.length === 6, 'sauvegardé');
 });
-test('programme de la semaine : affichage jour par jour, séances prévues et faites', () => {
-    A.setData(A.freshData());
-    A.scheduleWeek('fullbody3', 0, 1);
-    A.ui.weekOffset = 1;
-    let html = A.viewWeek();
-    ['Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.', 'Dim.'].forEach(d => assert(html.includes(d), d));
-    assert(html.includes('Jour A : machines guidées') && html.includes('Repos'));
-    assert(html.includes('data-act="weekNav"') && html.includes('data-act="openWeek"'));
-    A.ui.weekOffset = 0;
-    A.setData(A.sanitize({ logs: [log(A.dayKey(), set('squat', 10, 0))] }));
-    html = A.viewWeek();
-    assert(html.includes('Fait · 1/1 séries') && html.includes('Cette semaine'));
-});
 test('suppression d’une séance : historique, statistiques et sauvegarde', () => {
     A.setData(A.sanitize({ logs: [{ ...log('2026-05-01', set('dev-couche', 12, 50)), id: 'x1' }, { ...log('2026-05-08', set('dev-couche', 12, 60)), id: 'x2' }] }));
     A.ui.trainTab = 'history'; A.setTab('train', true);
@@ -278,6 +264,52 @@ test('Tabata : page jointe intégrée, installée une seule fois (par MuscuPro)'
     assert(!/rel="manifest"|apple-touch-icon|serviceWorker\.register/.test(html));
     const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
     assert(sw.includes("'tabata.html'"));
+});
+
+test('charges avancées : toujours un palier chargeable (plus de 34,5 kg)', () => {
+    A.PROGRAMS.forEach(p => A.getDays(p.id, 1).forEach(d => d.items.forEach(it => {
+        if (!it.kg) return;
+        const step = A.loadStep(A.getExercise(it.id), A.getDays(p.id, 0)[0] && it.kg);
+        assert(Math.abs(it.kg / Math.min(step, 2.5) - Math.round(it.kg / Math.min(step, 2.5))) < 1e-9, `${p.id}/${it.id} = ${it.kg}`);
+    })));
+    assert.strictEqual(A.getDays('hautbas', 1)[0].items[0].kg, 35);
+});
+test('cleanEx : id dangereux ou en conflit refusés', () => {
+    const ok = { name: 'Mon exo', group: 'Poitrine', main: ['pecs'] };
+    assert.strictEqual(A.cleanEx({ ...ok, id: 'x"><img src=x onerror=alert(1)>' }), null);
+    assert.strictEqual(A.cleanEx({ ...ok, id: 'dev-couche' }), null, 'id d’un exercice intégré');
+    assert(A.cleanEx({ ...ok, id: 'xabc12' }));
+});
+test('séance en cours : jamais écrasée sans confirmation, abandon possible', () => {
+    A.setData(A.freshData());
+    A.startWorkout({ pid: 'hautbas', lvl: '0', idx: '0' });
+    const w1 = A.getWorkout(); w1.entries[0].done = true;
+    sandbox.confirm = () => false;
+    A.startWorkout({ pid: 'ppl', lvl: '1', idx: '0' });
+    assert.strictEqual(A.getWorkout(), w1, 'refus : la séance en cours est conservée');
+    sandbox.confirm = () => true;
+    A.abandonWorkout();
+    assert.strictEqual(A.getWorkout(), null);
+    assert.strictEqual(A.getData().logs.length, 0, 'rien n’est enregistré');
+    assert.strictEqual(store.muscuProDraftV2, undefined, 'brouillon supprimé');
+});
+test('planifier : on peut créer sa séance depuis le calendrier', () => {
+    A.setData(A.freshData());
+    const date = A.dayKey();
+    A.setModal({ type: 'pick', date, lvl: 0 });
+    let html = A.modalBody();
+    assert(html.includes('data-act="planCreate"') && html.includes('CRÉER MA SÉANCE'));
+    A.openBuilder(null); A.getBuilder().planDate = date; A.getBuilder().name = 'Ma séance bras';
+    A.getBuilder().items.push({ id: 'curl', sets: 3, reps: 12, kg: 8 });
+    A.saveSession();
+    const d = A.getData();
+    assert.strictEqual(d.sessions.length, 1);
+    assert.strictEqual(d.planned.length, 1);
+    assert.deepStrictEqual(plain(d.planned[0].src), { mine: d.sessions[0].id });
+    assert.strictEqual(d.planned[0].date, date);
+    A.setModal({ type: 'pick', date, lvl: 0 });
+    html = A.modalBody();
+    assert(html.includes('Mes séances') && html.includes('Ma séance bras'));
 });
 
 // ---------- cohérence des actions ----------

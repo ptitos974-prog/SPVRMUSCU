@@ -324,6 +324,11 @@ const LEVELS = ['Débutant', 'Avancé'];
 // Un programme peut se limiter à certains niveaux avec levels: [0] (débutant) ou [1] (avancé).
 const programsForLevel = lvl => PROGRAMS.filter(p => !p.levels || p.levels.includes(lvl));
 
+// Arrondit une charge au palier réellement chargeable (1 / 2 / 2,5 kg selon l'exercice, comme loadStep)
+function roundLoad(kg, it) {
+    const step = loadStep(getExercise(it.id), it.kg || kg);
+    return Math.round(Math.round(kg / step) * step * 10) / 10;
+}
 // Niveau avancé : une série de plus, charges +15 %, cardio +5 min
 function getDays(programId, level) {
     const p = PROGRAMS.find(x => x.id === programId) || PROGRAMS[0];
@@ -332,7 +337,7 @@ function getDays(programId, level) {
         items: d.items.map(it => {
             if (level === 0) return { ...it };
             if (it.min) return { ...it, min: it.min + 5 };
-            const kg = it.kg ? Math.round(it.kg * 1.15 * 2) / 2 : 0;
+            const kg = it.kg ? roundLoad(it.kg * 1.15, it) : 0;
             return { ...it, sets: it.sets + 1, kg };
         })
     }));

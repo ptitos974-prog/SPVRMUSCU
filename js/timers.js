@@ -92,21 +92,16 @@ function modalBody() {
             ${modal.date >= today ? `<button class="btn" style="margin-top:6px" data-act="openPlan" data-date="${modal.date}">＋ PLANIFIER UNE SÉANCE</button>` : ''}
             <button class="btn outline" style="margin-top:8px" data-act="closeModal">FERMER</button>`;
     }
-    if (modal.type === 'week') {
-        const lvl = modal.lvl || 0;
-        return `<h3>Programmer la semaine</h3>
-            <div class="muted" style="margin-bottom:8px">Semaine du ${weekRange(ui.weekOffset).label}. Les jours du programme sont répartis sur les jours restants de cette semaine.</div>
-            <div class="seg">${LEVELS.map((l, i) => `<button class="${lvl === i ? 'on' : ''}" data-act="weekLvl" data-v="${i}">${l}</button>`).join('')}</div>
-            ${programsForLevel(lvl).map(p => `<div class="pickopt" data-act="weekSet" data-pid="${esc(p.id)}"><div class="name">${esc(p.name)}</div><div class="muted">${placeIcon(p.place)} ${esc(p.place)} · ${p.days.length} séances par semaine</div></div>`).join('')}
-            <button class="btn outline" style="margin-top:8px" data-act="closeModal">ANNULER</button>`;
-    }
     if (modal.type === 'pick') {
         const lvl = modal.lvl || 0, opts = planOptions(lvl);
+        const row = (o, i) => `<div class="pickopt" data-act="planSet" data-i="${i}"><div class="name">${esc(o.name)}</div><div class="muted">${esc(o.sub)}</div></div>`;
+        const mine = opts.map((o, i) => (o.src.mine ? row(o, i) : '')).join(''), progs = opts.map((o, i) => (o.src.mine ? '' : row(o, i))).join('');
         return `<h3>Planifier une séance</h3><div class="sl" style="margin-top:0">Date</div>${dateField(modal.date)}
-            <div class="sl">Niveau des programmes</div>
+            <button class="btn" data-act="planCreate">＋ CRÉER MA SÉANCE</button>
+            ${mine ? `<div class="sl">Mes séances</div>${mine}` : '<p class="muted" style="margin-top:6px">Tu n’as pas encore de séance perso : compose la tienne avec les exercices de la bibliothèque.</p>'}
+            <div class="sl">Ou un programme prêt à l’emploi</div>
             <div class="seg">${LEVELS.map((l, i) => `<button class="${lvl === i ? 'on' : ''}" data-act="planLvl" data-v="${i}">${l}</button>`).join('')}</div>
-            <div class="sl">Choisis la séance</div>
-            ${opts.map((o, i) => `<div class="pickopt" data-act="planSet" data-i="${i}"><div class="name">${esc(o.name)}</div><div class="muted">${esc(o.sub)}</div></div>`).join('')}
+            ${progs}
             <button class="btn outline" style="margin-top:8px" data-act="closeModal">ANNULER</button>`;
     }
     return `<h3>Planifier : ${esc(modal.name)}</h3><div class="sl" style="margin-top:0">Date de la séance</div>${dateField(modal.date)}
