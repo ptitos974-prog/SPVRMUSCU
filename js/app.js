@@ -117,15 +117,14 @@ document.addEventListener('click', e => {
         case 'toggleSet': data.settings[d.k] = !data.settings[d.k]; saveData(); render(true); if (d.k === 'sound' && data.settings.sound) { initAudio(); beep(880, 0.15); } break;
         case 'restAdd': if (rest) { rest.end += Number(d.d) * 1000; if (Number(d.d) > 0) rest.total += Number(d.d); rest.shown = -1; restTick(); } break;
         case 'restStop': stopRest(false); break;
-        case 'tmToggle': tmToggle(); break;
-        case 'tmReset': tmReset(); break;
-        case 'tmSkip': if (tm.phase !== 'idle' && tm.phase !== 'done') { tm.last = Date.now(); tmAdvance(); } break;
-        case 'tmPreset': { const p = TM_PRESETS.find(x => x[0] === d.n); if (p) { data.settings.timer = { ...p[1] }; saveData(); tmReset(); render(true); } break; }
-        case 'tcfg': {
-            const f = TM_FIELDS.find(x => x[0] === d.k), c = data.settings.timer;
-            c[d.k] = Math.min(f[5], Math.max(f[4], c[d.k] + Number(d.d)));
-            saveData(); if (tm.phase === 'idle' || tm.phase === 'done') tm.phase = 'idle'; render(true); break;
-        }
+
+        // Historique et programme de la semaine
+        case 'delLog': deleteLog(d.id); break;
+        case 'weekNav': ui.weekOffset = Math.max(-8, Math.min(8, ui.weekOffset + Number(d.d))); render(true); break;
+        case 'openWeek': openModal({ type: 'week', lvl: Number(ui.progLevel) || 0 }); break;
+        case 'weekLvl': modal.lvl = Number(d.v); openModal(modal); break;
+        case 'weekSet': if (scheduleWeek(d.pid, modal.lvl || 0, ui.weekOffset)) closeModal(); break;
+        case 'weekFrom': if (scheduleWeek(d.pid, Number(d.lvl), ui.weekOffset)) { ui.trainTab = 'dash'; setTab('train', true); } break;
     }
 });
 

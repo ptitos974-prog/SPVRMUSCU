@@ -6,7 +6,7 @@
    le bouton ‹ revient à l'écran précédent.
    ========================================================================== */
 
-const APP_VERSION = 'v9';
+const APP_VERSION = 'v10';
 const DATA_VERSION = 4;   // format des données sauvegardées / exportées
 const STORAGE_KEY = 'muscuProV2';
 const DRAFT_KEY = 'muscuProDraftV2';
@@ -37,7 +37,7 @@ function toast(msg) {
 const ZONES = Object.keys(ZONE_LABEL);
 const GROUP_NAMES = GROUPS.map(g => g.name);
 const REST_CHOICES = [0, 30, 45, 60, 90, 120, 180];
-const defaultSettings = () => ({ rest: 60, sound: true, vibrate: true, timer: { prep: 10, work: 20, rest: 10, rounds: 8 } });
+const defaultSettings = () => ({ rest: 60, sound: true, vibrate: true });
 const freshData = () => ({ logs: [], weights: [], measures: [], favorites: [], customEx: [], sessions: [], planned: [], videos: {}, settings: defaultSettings() });
 let data = freshData();
 
@@ -93,6 +93,8 @@ function sanitize(raw) {
     out.customEx = (Array.isArray(raw.customEx) ? raw.customEx : []).map(cleanEx).filter(Boolean);
     setCustomExercises(out.customEx);
     out.logs = (Array.isArray(raw.logs) ? raw.logs : []).map(cleanLog).filter(Boolean);
+    const seen = new Set();   // chaque séance a un identifiant unique (nécessaire pour la supprimer)
+    out.logs.forEach((l, i) => { if (!l.id || seen.has(l.id)) l.id = 'l' + Date.now().toString(36) + i; seen.add(l.id); });
     out.weights = (Array.isArray(raw.weights) ? raw.weights : []).filter(w => isObj(w) && DATE_RE.test(w.date) && toNum(w.kg) >= 20 && toNum(w.kg) <= 400)
         .map(w => ({ date: w.date, kg: r1(toNum(w.kg)) })).sort((a, b) => a.date.localeCompare(b.date));
     out.measures = (Array.isArray(raw.measures) ? raw.measures : []).filter(m => isObj(m) && DATE_RE.test(m.date) && MEASURE_TYPES.includes(m.type) && toNum(m.value) >= 5 && toNum(m.value) <= 300)
@@ -104,11 +106,8 @@ function sanitize(raw) {
     out.planned = (Array.isArray(raw.planned) ? raw.planned : []).filter(p => isObj(p) && typeof p.id === 'string' && DATE_RE.test(p.date) && p.date >= dayKey(cutoff) && validSrc(p.src, out.sessions))
         .map(p => ({ id: p.id, date: p.date, src: p.src.mine ? { mine: p.src.mine } : { pid: p.src.pid, lvl: Number(p.src.lvl), idx: Number(p.src.idx) }, name: String(p.name || '').slice(0, 60) }));
     if (isObj(raw.videos)) Object.entries(raw.videos).forEach(([id, u]) => { const sUrl = safeUrl(u); if (sUrl && getExercise(id)) out.videos[id] = sUrl; });
-    const st = isObj(raw.settings) ? raw.settings : {}, tm0 = isObj(st.timer) ? st.timer : {}, d0 = defaultSettings();
-    out.settings = {
-        rest: clamp(st.rest, 0, 600, d0.rest), sound: st.sound !== false, vibrate: st.vibrate !== false,
-        timer: { prep: clamp(tm0.prep, 0, 60, d0.timer.prep), work: clamp(tm0.work, 5, 600, d0.timer.work), rest: clamp(tm0.rest, 0, 600, d0.timer.rest), rounds: clamp(tm0.rounds, 1, 50, d0.timer.rounds) }
-    };
+    const st = isObj(raw.settings) ? raw.settings : {}, d0 = defaultSettings();
+    out.settings = { rest: clamp(st.rest, 0, 600, d0.rest), sound: st.sound !== false, vibrate: st.vibrate !== false };
     return out;
 }
 function loadData() {
@@ -124,7 +123,7 @@ function saveData() {
 let tab = 'train';
 let stack = [{ screen: 'train' }];
 const ROOTS = { train: 'train', exercises: 'exercises', analysis: 'analysis' };
-const ui = { trainTab: 'dash', analysisTab: 'stats', period: 'week', bodyView: 'front', exTab: 'Infos', q: '', progLevel: 0, progPlace: 'Tous' };
+const ui = { trainTab: 'dash', analysisTab: 'stats', period: 'week', bodyView: 'front', exTab: 'Infos', q: '', progLevel: 0, progPlace: 'Tous', weekOffset: 0 };
 let calCursor = (() => { const n = new Date(); return { y: n.getFullYear(), m: n.getMonth() }; })();
 let custom = { place: [], muscles: [], equipment: [] };
 let customDay = null;
@@ -137,7 +136,6 @@ let modal = null;
 let rest = null;        // minuteur de repos
 let playLog = false;    // mode guidé : saisie du résultat de la série
 const restFor = id => (workout && workout.rests && workout.rests[id] !== undefined ? workout.rests[id] : data.settings.rest);
-const tm = { phase: 'idle', round: 1, left: 0, last: 0, running: false, lastSec: -1 };
 
 function setTab(t, keepSub) { if (t === 'train' && !keepSub) ui.trainTab = 'dash'; if (t === 'exercises') ui.q = ''; tab = t; stack = [{ screen: ROOTS[t] }]; render(); }
 function go(screen, params = {}) { stack.push({ screen, params }); render(); }
@@ -266,9 +264,9 @@ function render(keep) {
     const view = $('view');
     const st = keep ? view.scrollTop : 0;
     $('back').hidden = stack.length === 1;
+    $('app').classList.toggle('full', screen === 'timer');   // minuteur : plein écran, sans barre d'onglets
     document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
     if (screen !== 'workout' && screen !== 'play' && rest) stopRest(false);
-    if (screen !== 'timer' && tm.running) { tm.running = false; unlock(); }
     let html = '', title = 'MuscuPro';
     curFoot = '';
     switch (screen) {
@@ -292,5 +290,4 @@ function render(keep) {
     $('title').textContent = title;
     view.scrollTop = st;
     if (screen === 'workout') updateWorkoutProgress();
-    if (screen === 'timer') updateTimerView();
 }

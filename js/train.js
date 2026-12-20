@@ -32,15 +32,7 @@ function viewDash() {
         <div class="bs">Lance un programme prêt à l’emploi ou crée ta propre séance.</div></div>
         <div class="quick"><button data-act="ui" data-key="trainTab" data-val="programs"><span>🎯</span>Programmes</button><button data-act="newSession"><span>＋</span>Ma séance</button><button data-act="openPlan"><span>📅</span>Planifier</button><button data-act="toTimer"><span>⏱</span>Minuteur</button></div>`;
 
-    const today = dayKey();
-    const upcoming = data.planned.filter(p => p.date >= today).sort((x, y) => x.date.localeCompare(y.date)).slice(0, 4);
-    if (upcoming.length) {
-        html += `<div class="section">Prévu</div>` + upcoming.map(p => {
-            const n = Math.round((new Date(p.date + 'T12:00:00') - new Date(today + 'T12:00:00')) / 86400000);
-            return `<div class="card" data-act="day" ${srcAttrs(p.src)} data-pl="${esc(p.id)}"><div class="dbadge">${fmtShort(p.date)}</div>
-                <div class="grow"><div class="name">${esc(p.name)}</div><div class="muted">${n === 0 ? 'Aujourd’hui' : n === 1 ? 'Demain' : fmtLong(p.date)}</div></div><span class="arrow">›</span></div>`;
-        }).join('');
-    }
+    html += viewWeek();
 
     html += `<div class="section">Calendrier d'entraînement</div>${calendar()}`;
 
@@ -73,12 +65,68 @@ function calendar() {
         }).join('')}</div><p class="muted center" style="margin-top:6px">Touche un jour pour voir ou planifier une séance.</p>`;
 }
 
+// ---------- Programme de la semaine (lundi → dimanche) ----------
+const WEEK_PATTERNS = { 1: [2], 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 4, 5], 6: [0, 1, 2, 3, 4, 5], 7: [0, 1, 2, 3, 4, 5, 6] };
+
+function weekRange(offset = 0) {
+    const monday = weekStart(); monday.setDate(monday.getDate() + offset * 7);
+    const keys = Array.from({ length: 7 }, (_, i) => { const d = new Date(monday); d.setDate(monday.getDate() + i); return dayKey(d); });
+    return { keys, label: `${fmtDate(keys[0])} – ${fmtDate(keys[6])}` };
+}
+
+function viewWeek() {
+    const off = ui.weekOffset, { keys, label } = weekRange(off), today = dayKey();
+    const rows = keys.map((k, i) => {
+        const logs = data.logs.filter(l => l.date === k), pl = data.planned.filter(p => p.date === k);
+        let items = logs.map(l => `<div class="wit" data-act="calDay" data-date="${k}"><div class="ring sm ${ringClass(logPct(l))}">${logPct(l)}%</div>
+                <div class="grow"><div class="name">${esc(l.name)}</div><div class="muted">Fait · ${l.done}/${l.total} séries</div></div></div>`).join('')
+            + pl.map(p => `<div class="wit" data-act="day" ${srcAttrs(p.src)} data-pl="${esc(p.id)}"><div class="dbadge sm">📅</div>
+                <div class="grow"><div class="name">${esc(p.name)}</div><div class="muted">Prévu · toucher pour commencer</div></div><span class="arrow">›</span></div>`).join('');
+        if (!items) items = `<div class="wit rest" data-act="calDay" data-date="${k}"><span class="muted">${k < today ? '—' : 'Repos · toucher pour planifier'}</span></div>`;
+        return `<div class="wday ${k === today ? 'today' : ''}"><div class="wd"><b>${DAYS[i]}</b><span>${Number(k.slice(8))}</span></div><div class="wc">${items}</div></div>`;
+    }).join('');
+    return `<div class="section row-between"><span>Programme de la semaine</span><button class="link" data-act="openWeek">Programmer ›</button></div>
+        <div class="cal-head"><button data-act="weekNav" data-d="-1" aria-label="Semaine précédente">‹</button><span>${off === 0 ? 'Cette semaine' : label}</span><button data-act="weekNav" data-d="1" aria-label="Semaine suivante">›</button></div>
+        ${off === 0 ? `<div class="muted center" style="margin:-4px 0 8px">${label}</div>` : ''}
+        <div class="week">${rows}</div>`;
+}
+
+// Répartit les jours d'un programme sur les jours restants de la semaine affichée.
+function scheduleWeek(pid, lvl, offset) {
+    const p = PROGRAMS.find(x => x.id === pid);
+    if (!p) return false;
+    const days = getDays(pid, lvl), { keys } = weekRange(offset), today = dayKey();
+    const pattern = WEEK_PATTERNS[Math.min(7, Math.max(1, days.length))];
+    const slots = pattern.map(i => keys[i]).filter(k => k >= today);
+    if (!slots.length) { toast('⚠️ Plus de jour disponible cette semaine : passe à la semaine suivante (›)'); return false; }
+    const old = data.planned.filter(x => keys.includes(x.date) && x.date >= today);
+    if (old.length && !confirm(`Remplacer les ${old.length} séance(s) déjà prévue(s) sur cette semaine ?`)) return false;
+    data.planned = data.planned.filter(x => !old.includes(x));
+    slots.slice(0, days.length).forEach((k, i) => {
+        data.planned.push({ id: 'p' + Date.now().toString(36) + i + Math.random().toString(36).slice(2, 5), date: k, src: { pid, lvl, idx: i }, name: days[i].name });
+    });
+    saveData();
+    toast(slots.length < days.length ? `📅 ${slots.length} séance(s) sur ${days.length} (jours restants)` : `📅 Semaine programmée : ${p.name}`);
+    return true;
+}
+
+// Supprime une séance effectuée (historique ou calendrier) : statistiques, records et charges proposées sont recalculés.
+function deleteLog(id) {
+    const l = data.logs.find(x => x.id === id);
+    if (!l) return;
+    if (!confirm(`Supprimer la séance « ${l.name} » du ${fmtDate(l.date)} ?\nLes statistiques et records seront recalculés.`)) return;
+    data.logs = data.logs.filter(x => x.id !== id);
+    saveData(); toast('🗑️ Séance supprimée');
+    render(true);
+    if (modal && modal.type === 'day') openModal(modal);
+}
+
 function viewHistory() {
     if (!data.logs.length) return '<div class="empty">Aucune séance pour le moment.<br>Commence depuis le tableau de bord.</div>';
     return [...data.logs].reverse().slice(0, 60).map(l => {
         const pct = logPct(l);
         return `<div class="card static"><div class="ring ${ringClass(pct)}">${pct}%</div>
-            <div class="grow"><div class="name">${esc(l.name)}</div><div class="muted">${fmtDate(l.date)} · ${l.done}/${l.total} séries</div></div></div>`;
+            <div class="grow"><div class="name">${esc(l.name)}</div><div class="muted">${fmtDate(l.date)} · ${l.done}/${l.total} séries</div></div><button class="mini del" data-act="delLog" data-id="${esc(l.id)}" aria-label="Supprimer cette séance">🗑️</button></div>`;
     }).join('');
 }
 
@@ -123,6 +171,7 @@ function viewProgram(params) {
             return `<div class="card" data-act="day" data-pid="${esc(p.id)}" data-lvl="${lvl}" data-idx="${i}"><div class="ring ${ringClass(pct)}">${pct}%</div>
                 <div class="grow"><div class="muted">Jour ${i + 1}</div><div class="name">${esc(d.name)}</div><div class="muted">${d.items.length} exercices · ~ ${fmtDuration(dayMinutes(d))}</div></div><span class="arrow">›</span></div>`;
         }).join('')}
+        <button class="btn" style="margin-top:6px" data-act="weekFrom" data-pid="${esc(p.id)}" data-lvl="${lvl}">📅 PROGRAMMER MA SEMAINE AVEC CE PROGRAMME</button>
         ${canOther ? `<button class="btn outline" style="margin-top:6px" data-act="program" data-pid="${esc(p.id)}" data-lvl="${other}">Voir le niveau ${LEVELS[other].toLowerCase()}</button>` : ''}`;
 }
 

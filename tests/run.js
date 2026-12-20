@@ -29,7 +29,7 @@ vm.createContext(sandbox);
 
 const source = FILES.map(f => fs.readFileSync(path.join(jsDir, f + '.js'), 'utf8')).join('\n') + `
 ;({ suggestKg, loadStep, getDays, cleanItem, cleanEntry, cleanLog, sanitize, weekStart, weeklySeries, safeUrl, dayMinutes, fmtDuration, itemLabel,
-    freshData, dayKey, PROGRAMS, programsForLevel, LEVELS, EXERCISES, getExercise, allExercises, ui, render, go, setTab, startWorkout, finishWorkout,
+    freshData, dayKey, PROGRAMS, programsForLevel, LEVELS, EXERCISES, getExercise, allExercises, ui, render, go, setTab, startWorkout, finishWorkout, deleteLog, scheduleWeek, weekRange, viewWeek,
     setData: v => { data = v; }, getData: () => data, getWorkout: () => workout, getStack: () => stack, setWorkout: v => { workout = v; } })`;
 const A = vm.runInContext(source, sandbox, { filename: 'muscupro-bundle.js' });
 const plain = x => JSON.parse(JSON.stringify(x));
@@ -181,6 +181,7 @@ test('écrans : le tableau de bord ne propose plus de programme imposé', () => 
     const html = els.view.innerHTML;
     assert(html.includes('Prêt pour une séance'));
     assert(!html.includes('Entraînement suivant'));
+    assert(html.includes('Programme de la semaine') && html.includes('Cette semaine'));
     assert(!html.includes('Renforcement musculaire général'));
 });
 test('écrans : page Programmes par niveau, détail d’un programme, plan du jour', () => {
@@ -220,8 +221,63 @@ test('séance : démarrage, journal enregistré, progression de charge proposée
 test('écrans : analyse, minuteur, séance personnalisée', () => {
     ['stats', 'muscles', 'measures'].forEach(t => { A.ui.analysisTab = t; A.setTab('analysis'); assert(els.view.innerHTML.length > 100, t); });
     A.go('timer');
-    assert(els.view.innerHTML.includes('tphase'));
-    assert(els.view.innerHTML.includes('role="timer"'));
+    assert(els.view.innerHTML.includes('<iframe class="tabata" src="tabata.html"'));
+});
+
+// ---------- semaine, suppression, Tabata ----------
+test('sanitize : identifiants de séances uniques (nécessaires à la suppression)', () => {
+    const d = A.sanitize({ logs: [{ ...log('2026-04-01', set('squat', 10, 0)), id: 'a' }, { ...log('2026-04-02', set('squat', 10, 0)), id: 'a' }, { ...log('2026-04-03', set('squat', 10, 0)), id: '' }] });
+    const ids = d.logs.map(l => l.id);
+    assert.strictEqual(new Set(ids).size, 3);
+    assert(ids.every(Boolean));
+});
+test('programme de la semaine : répartition des jours d’un programme', () => {
+    A.setData(A.freshData());
+    const { keys } = A.weekRange(1);                                     // semaine prochaine : tous les jours sont à venir
+    assert.strictEqual(keys.length, 7);
+    assert.strictEqual(A.scheduleWeek('hautbas', 0, 1), true);
+    let pl = plain(A.getData().planned);
+    assert.deepStrictEqual(pl.map(p => p.date), [keys[0], keys[1], keys[3], keys[4]]);
+    assert.deepStrictEqual(pl.map(p => p.src.idx), [0, 1, 2, 3]);
+    assert.strictEqual(pl[0].name, A.getDays('hautbas', 0)[0].name);
+    assert.strictEqual(A.scheduleWeek('ppl', 1, 1), true);               // remplace (confirm = oui) : 6 jours
+    pl = plain(A.getData().planned);
+    assert.strictEqual(pl.length, 6);
+    assert(pl.every(p => p.src.pid === 'ppl' && p.src.lvl === 1));
+    assert.strictEqual(A.scheduleWeek('inconnu', 0, 1), false);
+    assert(JSON.parse(store.muscuProV2).planned.length === 6, 'sauvegardé');
+});
+test('programme de la semaine : affichage jour par jour, séances prévues et faites', () => {
+    A.setData(A.freshData());
+    A.scheduleWeek('fullbody3', 0, 1);
+    A.ui.weekOffset = 1;
+    let html = A.viewWeek();
+    ['Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.', 'Dim.'].forEach(d => assert(html.includes(d), d));
+    assert(html.includes('Jour A : machines guidées') && html.includes('Repos'));
+    assert(html.includes('data-act="weekNav"') && html.includes('data-act="openWeek"'));
+    A.ui.weekOffset = 0;
+    A.setData(A.sanitize({ logs: [log(A.dayKey(), set('squat', 10, 0))] }));
+    html = A.viewWeek();
+    assert(html.includes('Fait · 1/1 séries') && html.includes('Cette semaine'));
+});
+test('suppression d’une séance : historique, statistiques et sauvegarde', () => {
+    A.setData(A.sanitize({ logs: [{ ...log('2026-05-01', set('dev-couche', 12, 50)), id: 'x1' }, { ...log('2026-05-08', set('dev-couche', 12, 60)), id: 'x2' }] }));
+    A.ui.trainTab = 'history'; A.setTab('train', true);
+    assert(els.view.innerHTML.includes('data-act="delLog"') && els.view.innerHTML.includes('data-id="x2"'));
+    A.deleteLog('x2');
+    assert.deepStrictEqual(plain(A.getData().logs.map(l => l.id)), ['x1']);
+    assert.strictEqual(JSON.parse(store.muscuProV2).logs.length, 1);
+    assert.strictEqual(A.suggestKg('dev-couche', 20, 12).kg, 52.5, 'la charge proposée suit la séance restante');
+    assert(!els.view.innerHTML.includes('data-id="x2"'), 'liste rafraîchie');
+    A.deleteLog('inexistant');                                           // sans effet, sans erreur
+    assert.strictEqual(A.getData().logs.length, 1);
+});
+test('Tabata : page jointe intégrée, installée une seule fois (par MuscuPro)', () => {
+    const html = fs.readFileSync(path.join(__dirname, '..', 'tabata.html'), 'utf8');
+    assert(html.includes('Tabata') && html.includes('FIELDS') && html.includes('showModal'));
+    assert(!/rel="manifest"|apple-touch-icon|serviceWorker\.register/.test(html));
+    const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+    assert(sw.includes("'tabata.html'"));
 });
 
 // ---------- cohérence des actions ----------
@@ -234,7 +290,7 @@ test('chaque data-act utilisé dans le code a un « case » dans le gestionnaire
 });
 test('plus de reste de l’ancien système de programme actif ni de footer par regex', () => {
     const all = FILES.concat('app').map(f => fs.readFileSync(path.join(jsDir, f + '.js'), 'utf8')).join('\n');
-    ['data.active', 'levelDone', 'footer-fixed', 'startProgram'].forEach(w => assert(!all.includes(w), w));
+    ['data.active', 'levelDone', 'footer-fixed', 'startProgram', 'tmToggle', 'updateTimerView', 'settings.timer'].forEach(w => assert(!all.includes(w), w));
 });
 
 console.log(`\n${passed} réussis, ${failed} échoués`);

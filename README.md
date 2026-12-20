@@ -5,7 +5,7 @@ suivi (calendrier, poids, mensurations) et analyse des muscles travaillés. Fonc
 
 ## Écrans
 
-- **Entraînements** : tableau de bord (séances de la semaine, séances prévues, calendrier, courbe de poids, réglages), « Mes séances », historique et **Programmes**.
+- **Entraînements** : tableau de bord (programme de la semaine jour par jour, calendrier, courbe de poids, réglages), « Mes séances », historique et **Programmes**.
 - **Programmes** : on choisit le niveau (Débutant / Avancé), éventuellement le lieu, puis un des 11 programmes ; chaque programme liste ses jours d'entraînement.
 - **Plan du jour** : liste des exercices avec vignette du muscle ciblé, séries × reps × kg, % réalisé, bouton « Commencer l'entraînement ».
 - **Séance** : saisie kg / reps, cases à cocher, progression, reprise si l'app est fermée.
@@ -25,7 +25,8 @@ js/core.js            utilitaires, validation des données, état, navigation, r
 js/train.js           tableau de bord, programmes, mes séances, séance et mode guidé
 js/library.js         bibliothèque d'exercices, fiche exercice, création d'exercice
 js/analysis.js        statistiques, muscles, mensurations, réglages, sauvegarde
-js/timers.js          sons, minuteur de repos, minuteur d'intervalles, planning
+js/timers.js          sons, minuteur de repos entre les séries, planning, cadre du minuteur
+tabata.html           minuteur Tabata / Rounds / Chronomètre / Minuteur (page autonome affichée dans l'app)
 js/app.js             événements et démarrage
 tests/run.js          tests des fonctions pures (node tests/run.js)
 sw.js                 service worker (hors-ligne)
@@ -109,3 +110,8 @@ Repères indicatifs : ne remplace pas l'avis d'un coach ou d'un médecin.
 
 - Un programme peut être réservé à un niveau avec `levels: [0]` (débutant) ou `levels: [1]` (avancé) dans `PROGRAMS` ; sans cette propriété il apparaît aux deux niveaux.
 - Les tests vérifient que chaque exercice existe, que le cardio est exprimé en minutes et la musculation en séries × répétitions.
+
+## v10
+- **Minuteur Tabata** : le minuteur d'intervalles est remplacé par ta page Tabata (Tabata, Rounds, Chronomètre, Minuteur ; sons, vibration, flash, notifications, écran allumé). Elle s'ouvre plein écran depuis « Minuteur » ; ses réglages sont enregistrés à part. Le minuteur de repos automatique entre les séries est conservé.
+- **Programme de la semaine** en première page : lundi → dimanche, séances faites et prévues, navigation de semaine en semaine, « Programmer » pour répartir un programme sur les jours restants de la semaine (aussi depuis la fiche d'un programme).
+- **Suppression d'une séance effectuée** depuis l'historique ou depuis un jour du calendrier (corbeille + confirmation) : statistiques, records et charges proposées sont recalculés.

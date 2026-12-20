@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<!-- Minuteur Tabata / Rounds / Chronomètre / Minuteur : affiché dans MuscuPro (cadre « Minuteur »).
+     L'installation sur l'écran d'accueil et le mode hors-ligne sont gérés par MuscuPro. -->
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Timer Tabata</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&display=swap">
+<style>
+/* Une seule vue plein écran : en-tête, phase, phase suivante, commandes, onglets. Thème sombre unique, comme le modèle. */
+:root{color-scheme:dark;--dark:#252525;--bar:#1d1d1d;--black:#000;--white:#fff;--yellow:#ffff66;--green:#b0ff66;--blue:#5dade2;--font:'Bebas Neue','Oswald','Arial Narrow',sans-serif}
+html,body{height:100%}
+body{background:var(--bar);color:var(--white);font-family:var(--font);text-transform:uppercase;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+*{box-sizing:border-box}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+#app{height:100%;max-width:520px;margin:0 auto;display:flex;flex-direction:column;font-variant-numeric:tabular-nums}
+header{background:var(--dark);color:var(--yellow);display:grid;grid-template-columns:48px 1fr 48px;align-items:center;padding:4px max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));text-align:center}
+header h1{margin:0;font-weight:400;font-size:34px;line-height:1.1}
+#total{font-size:42px;line-height:1;min-height:42px}
+header button{height:48px;display:grid;place-items:center}
+#main{flex:1;min-height:150px;background:var(--yellow);color:var(--black);position:relative;container-type:size;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#phase{font-size:min(23cqw,24cqh);line-height:1;padding-top:.15em}
+#clock{font-size:min(50cqw,66cqh);line-height:.9;white-space:nowrap}
+#reset{position:absolute;top:-34px;right:11%;width:68px;height:68px;border-radius:50%;background:var(--dark);border:4px solid var(--yellow);color:var(--yellow);display:grid;place-items:center;z-index:2}
+#next{background:var(--green);color:var(--black);text-align:center;padding:8px 0 2px;height:15vh;min-height:90px;display:flex;flex-direction:column;justify-content:center}
+#nextName{font-size:min(4.2vh,34px);line-height:1}
+#nextTime{font-size:min(10.5vh,100px);line-height:.95}
+#controls{background:var(--dark);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:10px 8px;gap:4px;text-align:center}
+.count b{display:block;font-weight:400;font-size:min(10vh,88px);line-height:1}
+.count span{font-size:clamp(16px,5vw,26px);display:block;line-height:1.1}
+#left b{color:var(--blue)}#right b{color:var(--yellow)}
+#playWrap{display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--yellow);font-size:26px}
+#play{width:min(15vh,130px);height:min(15vh,130px);border-radius:50%;background:var(--yellow);color:var(--dark);display:grid;place-items:center}
+#play svg{width:100%;height:100%}
+nav{display:grid;grid-template-columns:repeat(4,1fr);background:var(--bar);padding:6px max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px))}
+nav button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:16px;padding:6px 0;border-radius:40px}
+nav button[aria-current="page"]{background:#080808}
+dialog{background:var(--dark);color:var(--white);border:3px solid var(--yellow);border-radius:20px;width:min(92vw,400px);padding:18px;font-family:var(--font);max-height:92%;overflow:auto}
+dialog::backdrop{background:rgba(0,0,0,.7)}
+dialog h2{margin:0 0 10px;font-weight:400;font-size:32px;color:var(--yellow);text-align:center}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;font-size:22px;padding:8px 0;border-bottom:1px solid #444;text-align:left;text-transform:uppercase}
+.row b{font-weight:400;font-size:28px;background:#111;border-radius:10px;padding:4px 12px;min-width:88px;text-align:center}
+#picker{--h:min(130px,16vh);background:#1e1e1e;border:0;border-radius:0;width:100%;max-width:100%;height:100%;max-height:100%;margin:0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));text-transform:uppercase}
+#picker[open]{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}
+#wheels{display:flex;justify-content:center;gap:12px}
+.col{display:flex;align-items:center;gap:8px}
+.col small{font-size:34px;color:#d0d0d0;min-width:44px}
+.drum{position:relative;width:min(104px,26vw)}
+.drum::before{content:"";position:absolute;left:0;right:0;top:calc(var(--h) * 1.93);height:calc(var(--h) * 1.14);border-radius:999px;background:#2d2d2f}
+.wheel{position:relative;height:calc(var(--h) * 5);overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior:contain}
+.wheel::-webkit-scrollbar{display:none}
+.wheel::before,.wheel::after{content:"";display:block;height:calc(var(--h) * 2)}
+.wheel div{height:var(--h);scroll-snap-align:center;display:grid;place-items:center;font-size:calc(var(--h) * .72);line-height:1;color:#575757;cursor:pointer}
+.wheel span{display:block;pointer-events:none}
+.wheel div.on{color:#bbbbbd;font-size:calc(var(--h) * .78)}
+.actions{display:flex;gap:12px;width:min(100%,360px)}
+.actions button{flex:1;font-size:28px;border-radius:30px;padding:10px;background:#444}
+.actions #pOk{background:var(--yellow);color:var(--black)}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:20}
+#ok{width:100%;background:var(--yellow);color:var(--black);font-size:28px;border-radius:30px;padding:10px;margin-top:12px}
+</style>
+<style>
+/* Version installée : plein écran sans barre Safari, zones sûres de l'iPhone */
+html{height:100%;-webkit-text-size-adjust:100%;background:#1d1d1d}
+body{margin:0;overscroll-behavior:none;position:fixed;inset:0;width:100%}
+header{padding-top:env(safe-area-inset-top,0px)}
+nav{padding-bottom:max(8px,env(safe-area-inset-bottom,0px))}
+</style>
+
+
+</head>
+<body>
+<div id="app">
+  <header>
+    <button id="gear" aria-label="Réglages"><svg width="40" height="40" viewBox="0 0 24 24" stroke-width="1.3"><circle cx="12" cy="12" r="3"/><path stroke-linejoin="round" d="M10 2h4l.6 2.8 1.5.6 2.4-1.5 2.8 2.8-1.5 2.4.6 1.5 2.8.6v2.6l-2.8.6-.6 1.5 1.5 2.4-2.8 2.8-2.4-1.5-1.5.6L14 22h-4l-.6-2.8-1.5-.6-2.4 1.5-2.8-2.8 1.5-2.4-.6-1.5-2.8-.6v-2.6l2.8-.6.6-1.5-1.5-2.4 2.8-2.8 2.4 1.5 1.5-.6z"/></svg></button>
+    <div><h1 id="title">Tabata</h1><div id="total"></div></div>
+    <button id="mute" aria-label="Couper le son"></button>
+  </header>
+  <div id="main">
+    <button id="reset" aria-label="Réinitialiser"><svg width="36" height="36" viewBox="0 0 24 24" stroke-width="2.2"><path d="M19 12a7 7 0 1 1-7-7"/><path d="M12 1.5 18 5l-6 3.500z" fill="currentColor" stroke="none"/></svg></button>
+    <div id="phase" aria-live="polite"></div>
+    <div id="clock"></div>
+  </div>
+  <div id="next"><div id="nextName"></div><div id="nextTime"></div></div>
+  <div id="controls">
+    <div class="count" id="left"><b></b><span></span></div>
+    <div id="playWrap"><button id="play"></button><div id="playLabel"></div></div>
+    <div class="count" id="right"><b></b><span></span></div>
+  </div>
+  <nav>
+    <button data-mode="tabata"><svg width="36" height="36" viewBox="0 0 24 24"><circle cx="12" cy="14" r="8"/><path d="M12 14V9M9.500 2h5M12 2v4M18 7l2-2"/></svg>Tabata</button>
+    <button data-mode="rounds"><svg width="36" height="36" viewBox="0 0 24 24" stroke-width="1.5"><path d="M12 6V2a10 10 0 1 1-8 4M12 12 8 8"/></svg>Rounds</button>
+    <button data-mode="chrono"><svg width="36" height="36" viewBox="0 0 24 24" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>Chronomètre</button>
+    <button data-mode="minuteur"><svg width="36" height="36" viewBox="0 0 24 24" stroke-width="1.5"><path d="M12 6V2a10 10 0 1 1-8 4"/></svg>Minuteur</button>
+  </nav>
+</div>
+
+<div id="flash" aria-hidden="true"></div>
+<dialog id="dlg"><h2>Réglages</h2><div id="fields"></div><button id="ok">Valider</button></dialog>
+
+<dialog id="picker" aria-labelledby="pTitle">
+  <h2 id="pTitle"></h2>
+  <div id="wheels"></div>
+  <div class="actions"><button id="pCancel">Annuler</button><button id="pOk">OK</button></div>
+</dialog>
+
+<script>
+const $=id=>document.getElementById(id);
+// [clé, libellé, min, max, pas]
+const FIELDS={
+  tabata:[['prep','Préparation',0,600,5],['work','Exercice',5,3600,5],['rest','Repos',0,3600,5],['rounds','Rounds',1,50,1],['cycles','Cycles',1,20,1],['crest','Repos entre cycles',0,3600,5]],
+  rounds:[['prep','Préparation',0,600,5],['work','Round',10,3600,10],['rest','Repos',0,3600,5],['rounds','Rounds',1,50,1]],
+  minuteur:[['work','Durée',5,36000,15]]
+};
+let cfg={tabata:{prep:10,work:45,rest:15,rounds:4,cycles:3,crest:60},rounds:{prep:10,work:180,rest:60,rounds:5},minuteur:{work:300}};
+let muted=false,vib=true,flashOn=true,notifOn=true;
+try{const s=JSON.parse(localStorage.getItem('timer')||'{}');for(const m in cfg)Object.assign(cfg[m],s.cfg&&s.cfg[m]);muted=!!s.muted;vib=s.vib!==false;flashOn=s.flashOn!==false;notifOn=s.notifOn!==false}catch(e){}
+const save=()=>{try{localStorage.setItem('timer',JSON.stringify({cfg,muted,vib,flashOn,notifOn}))}catch(e){}};
+
+const NAMES={prep:'Préparer',work:'Exercice',rest:'Repos',crest:'Pause',done:'Terminé'};
+const COLORS={prep:'var(--yellow)',work:'var(--green)',rest:'var(--blue)',crest:'var(--blue)',done:'var(--white)'};
+let mode='tabata',elapsed=0,startedAt=null,lastKey='',laps=[];
+
+function segments(){
+  const c=cfg[mode],cycles=c.cycles||1,rounds=c.rounds||1,out=[];
+  const add=(type,sec,r,cy)=>{if(sec>0)out.push({type,sec,r,cy})};
+  add('prep',c.prep,rounds,cycles);
+  for(let cy=0;cy<cycles;cy++)for(let r=0;r<rounds;r++){
+    add('work',c.work,rounds-r,cycles-cy);
+    if(r<rounds-1)add('rest',c.rest,rounds-r-1,cycles-cy);
+    else if(cy<cycles-1)add('crest',c.crest,rounds,cycles-cy-1);
+  }
+  return out;
+}
+const now=()=>elapsed+(startedAt?Date.now()-startedAt:0);
+const fmt=s=>{const h=Math.floor(s/3600),m=Math.floor(s/60)%60,p=n=>String(n).padStart(2,'0');return(h?h+':':'')+p(m)+':'+p(s%60)};
+
+let audio;
+function beep(freq,dur){
+  if(muted||!audio)return;
+  const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;
+  o.type='square';o.frequency.value=freq;g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+  o.connect(g).connect(audio.destination);o.start(t);o.stop(t+dur);
+}
+const canVibrate='vibrate' in navigator;
+function buzz(p){if(vib&&canVibrate)try{navigator.vibrate(p)}catch(e){}}
+// Éclairs espacés de 400 ms : jamais plus de 3 par seconde
+function flash(times,peak=1){
+  if(flashOn&&$('flash').animate)$('flash').animate([{opacity:peak},{opacity:peak,offset:.4},{opacity:0,offset:.5},{opacity:0}],{duration:400,iterations:times});
+}
+// Notification : l'iPhone la transmet à la montre connectée (Garmin), qui vibre
+const hasNotif='Notification' in window;
+let lastNotif;
+async function askNotif(){
+  try{if(hasNotif&&Notification.permission==='default')await Notification.requestPermission()}catch(e){}
+}
+async function notify(title,body){
+  if(!notifOn||!hasNotif||Notification.permission!=='granted')return;
+  const opts={body,tag:'tabata-'+Date.now(),silent:true,icon:'icon-192.png'};
+  try{
+    const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();
+    if(reg){await reg.showNotification(title,opts);return}
+  }catch(e){}
+  try{if(lastNotif)lastNotif.close();lastNotif=new Notification(title,opts)}catch(e){}
+}
+let lock;
+async function wake(on){try{if(on){lock=await navigator.wakeLock.request('screen')}else if(lock){await lock.release();lock=null}}catch(e){}}
+
+function start(){
+  try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}
+  startedAt=Date.now();buzz(200);wake(true);askNotif();render();
+}
+function pause(){if(startedAt){elapsed=now();startedAt=null;wake(false)}render()}
+function reset(){startedAt=null;elapsed=0;lastKey='';laps=[];wake(false);render()}
+
+const PLAY='<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" stroke-width="2"/><path d="M42 32 69 50 42 68z" fill="currentColor" stroke="none"/></svg>';
+const PAUSE='<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" stroke-width="2"/><path d="M40 34v32M60 34v32" stroke-width="9" stroke-linecap="butt"/></svg>';
+const set=(id,v)=>{const e=$(id);if(e.textContent!==v)e.textContent=v};
+const counter=(id,n,label)=>{$(id).querySelector('b').textContent=n;$(id).querySelector('span').textContent=label};
+let shownPlay;
+
+let fitted='';
+// Ajuste les chiffres à la largeur, quelle que soit la police chargée
+function fit(){
+  const c=$('clock'),k=c.textContent.length+':'+$('main').clientWidth+'x'+$('main').clientHeight;
+  if(k===fitted)return;
+  fitted=k;c.style.fontSize='';
+  const max=$('main').clientWidth*.94;
+  if(c.offsetWidth>max)c.style.fontSize=parseFloat(getComputedStyle(c).fontSize)*max/c.offsetWidth+'px';
+}
+const refit=()=>{fitted='';fit()};
+addEventListener('resize',refit);
+document.fonts&&document.fonts.addEventListener('loadingdone',refit);
+
+function render(){
+  let running=!!startedAt,finished=false;
+  if(mode==='chrono'){
+    const ms=now(),last=laps[laps.length-1];
+    set('phase',running?'En cours':ms?'En pause':'Prêt');
+    set('clock',fmt(Math.floor(ms/1000)));
+    set('total','.'+String(Math.floor(ms/10)%100).padStart(2,'0'));
+    $('main').style.background=COLORS.prep;$('next').style.background=COLORS.work;
+    set('nextName',laps.length?'Dernier tour':'Touchez le chrono pour un tour');
+    set('nextTime',laps.length?fmt(Math.floor((last-(laps[laps.length-2]||0))/1000)):'--:--');
+    counter('left',laps.length,'Tours');counter('right','','');
+  }else{
+    const segs=segments(),total=segs.reduce((a,s)=>a+s.sec,0),t=now()/1000;
+    let i=0,end=0;
+    while(i<segs.length&&t>=(end+=segs[i].sec))i++;
+    finished=i>=segs.length;
+    const s=finished?{type:'done',r:0,cy:0}:segs[i],remain=finished?0:Math.ceil(end-t);
+    if(running){
+      const key=i+':'+remain;
+      if(key!==lastKey){
+        if(finished){beep(1320,1.2);buzz([500,200,500,200,800]);flash(6);notify('Séance terminée','Bravo !')}
+        else if(lastKey&&lastKey.split(':')[0]!=i){beep(1320,.6);buzz([400,100,400]);flash(3);notify(NAMES[s.type],fmt(s.sec))}
+        else if(remain<=3&&remain<s.sec){beep(880,.15);buzz(150);flash(1,.6)}
+        lastKey=key;
+      }
+      if(finished){elapsed=total*1000;startedAt=null;running=false;wake(false)}
+    }
+    const single=mode==='minuteur';
+    set('phase',single&&!finished?'Minuteur':NAMES[s.type]);
+    set('clock',fmt(remain));
+    set('total',fmt(Math.max(0,Math.ceil(total-t))));
+    $('main').style.background=COLORS[s.type];
+    const n=segs[i+1],nt=n?n.type:'done';
+    $('next').style.background=COLORS[nt];
+    set('nextName',NAMES[nt]);set('nextTime',n?fmt(n.sec):'00:00');
+    counter('left',single?'':s.r,single?'':'Rounds restants');
+    counter('right',mode==='tabata'?s.cy:'',mode==='tabata'?'Cycles restants':'');
+  }
+  fit();
+  const state=running?'p':'s';
+  if(state!==shownPlay){$('play').innerHTML=running?PAUSE:PLAY;$('play').setAttribute('aria-label',running?'Pause':'Démarrer');shownPlay=state}
+  set('playLabel',running?'Pause':finished?'Recommencer':now()?'Reprendre':'Commencer');
+}
+
+function setMode(m){
+  pause();mode=m;reset();
+  set('title',{tabata:'Tabata',rounds:'Rounds',chrono:'Chronomètre',minuteur:'Minuteur'}[m]);
+  $('gear').style.visibility=m==='chrono'?'hidden':'';
+  document.querySelectorAll('nav button').forEach(b=>b.dataset.mode===m?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+}
+function drawMute(){
+  $('mute').innerHTML='<svg width="38" height="38" viewBox="0 0 24 24" stroke-width="1.5"><path d="M3 9h4l5-4v14l-5-4H3z" stroke-linejoin="round"/>'+(muted?'<path d="m16 9 6 6m0-6-6 6"/>':'<path d="M16 8.500a5 5 0 0 1 0 7M18.500 6a9 9 0 0 1 0 12"/>')+'</svg>';
+  $('mute').setAttribute('aria-label',muted?'Activer le son':'Couper le son');
+}
+
+$('play').onclick=()=>{
+  if(startedAt)return pause();
+  if($('playLabel').textContent==='Recommencer')reset();
+  start();
+};
+$('reset').onclick=reset;
+$('mute').onclick=()=>{muted=!muted;save();drawMute()};
+$('main').onclick=e=>{if(mode==='chrono'&&startedAt&&!e.target.closest('#reset')){laps.push(now());render()}};
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{if(b.dataset.mode!==mode)setMode(b.dataset.mode)});
+
+const isCount=k=>k==='rounds'||k==='cycles';
+function drawSettings(){
+  $('fields').innerHTML=FIELDS[mode].map(([k,l])=>`<button class="row" data-k="${k}"><span>${l}</span><b>${isCount(k)?cfg[mode][k]:fmt(cfg[mode][k])}</b></button>`).join('')
+    +`<button class="row" data-k="flash" aria-pressed="${flashOn}"><span>Flash écran</span><b>${flashOn?'Oui':'Non'}</b></button>`
+    +(hasNotif?`<button class="row" data-k="notif" aria-pressed="${notifOn}"><span>Notification montre</span><b>${!notifOn?'Non':Notification.permission==='denied'?'Refusée':'Oui'}</b></button>`:'<div class="row"><span>Notification montre</span><b>Indisponible</b></div>')
+    +(canVibrate?`<button class="row" data-k="vib" aria-pressed="${vib}"><span>Vibreur</span><b>${vib?'Oui':'Non'}</b></button>`
+      :'<div class="row"><span>Vibreur</span><b>Indisponible</b></div>');
+}
+$('gear').onclick=()=>{pause();drawSettings();$('dlg').showModal()};
+$('fields').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.k==='notif'){notifOn=!notifOn;save();askNotif().then(drawSettings);drawSettings();notify('Notification activée','Votre montre devrait vibrer.')}
+  else if(b.dataset.k==='flash'){flashOn=!flashOn;save();drawSettings();flash(1)}
+  else if(b.dataset.k==='vib'){vib=!vib;buzz(200);save();drawSettings()}
+  else openPicker(b.dataset.k);
+};
+
+let pickKey;
+const step=w=>w.firstElementChild.offsetHeight;
+const value=w=>Math.max(0,Math.min(w.children.length-1,Math.round(w.scrollTop/step(w))));
+// Effet tambour : les valeurs éloignées s'aplatissent et se resserrent
+function drum(w){
+  const h=step(w),pos=w.scrollTop/h,sel=value(w);
+  [...w.children].forEach((el,i)=>{
+    const d=i-pos,a=Math.min(Math.abs(d),2.5);
+    const sy=a<=1?1-.2*a:Math.max(.25,.8-.46*(a-1)),sx=a<=1?1-.04*a:.96-.1*(a-1);
+    el.firstChild.style.transform=`translateY(${a>1?-Math.sign(d)*(a-1)*.38*h:0}px) scale(${sx},${sy})`;
+    el.classList.toggle('on',i===sel);
+    el.style.opacity=Math.abs(d)>2.4?0:1;
+  });
+  w.setAttribute('aria-valuenow',sel);
+}
+function openPicker(k){
+  const f=FIELDS[mode].find(f=>f[0]===k),v=cfg[mode][k],max=f[3];
+  pickKey=k;$('pTitle').textContent=f[1];
+  const cols=isCount(k)?[['',f[2],max,v]]:[['min',0,Math.floor(max/60),Math.floor(v/60)],['sec',0,59,v%60]];
+  $('wheels').innerHTML=cols.map(([unit,min,top])=>`<div class="col"><div class="drum"><div class="wheel" tabindex="0" role="spinbutton" aria-label="${unit||f[1]}" data-min="${min}">${Array.from({length:top-min+1},(_,i)=>`<div><span>${String(min+i).padStart(2,'0')}</span></div>`).join('')}</div></div>${unit?`<small>${unit}</small>`:''}</div>`).join('');
+  $('picker').showModal();
+  document.querySelectorAll('.wheel').forEach((w,i)=>{
+    w.scrollTop=(cols[i][3]-cols[i][1])*step(w);drum(w);
+    w.onscroll=()=>drum(w);
+    w.onclick=e=>{const n=[...w.children].indexOf(e.target);if(n>=0)w.scrollTo({top:n*step(w),behavior:'smooth'})};
+  });
+}
+$('pCancel').onclick=()=>$('picker').close();
+$('pOk').onclick=()=>{
+  const [a,b]=[...document.querySelectorAll('.wheel')].map(w=>+w.dataset.min+value(w));
+  const f=FIELDS[mode].find(f=>f[0]===pickKey);
+  cfg[mode][pickKey]=Math.min(f[3],Math.max(f[2],b===undefined?a:a*60+b));
+  save();drawSettings();$('picker').close();
+};
+$('ok').onclick=()=>$('dlg').close();
+$('dlg').onclose=()=>reset();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&startedAt)wake(true)});
+
+drawMute();setMode('tabata');
+setInterval(()=>{if(startedAt)render()},50);
+</script>
+
+</body>
+</html>

@@ -302,3 +302,22 @@ b.dn { color: var(--orange); font-size: 0.8rem; }
 [role="button"]:focus-visible, button:focus-visible, a:focus-visible, .input:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
 .seg button .stars { font-size: 0.7rem; }
 .seg button.on .stars { color: #fff; }
+
+/* ===== V10 : programme de la semaine, minuteur Tabata plein écran ===== */
+#app.full #tabs { display: none; }
+#app.full #view { display: flex; padding: 0 0 env(safe-area-inset-bottom, 0px); overflow: hidden; background: #1d1d1d; }
+.tabata { flex: 1; min-height: 0; width: 100%; border: 0; display: block; background: #1d1d1d; }
+.week { display: grid; gap: 8px; margin-bottom: 4px; }
+.wday { display: flex; gap: 10px; align-items: stretch; }
+.wday .wd { width: 44px; flex: none; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 2px; padding-top: 8px; }
+.wday .wd b { font-size: 0.75rem; color: var(--muted); font-weight: 700; }
+.wday .wd span { font-size: 1.1rem; font-weight: 800; color: var(--text); min-width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; }
+.wday.today .wd span { background: var(--accent); color: #fff; }
+.wc { flex: 1; min-width: 0; display: grid; gap: 6px; }
+.wit { display: flex; align-items: center; gap: 10px; background: var(--card); border-radius: 12px; padding: 10px 12px; min-height: 48px; cursor: pointer; }
+.wit .grow { flex: 1; min-width: 0; }
+.wit .name { font-weight: 700; font-size: 0.88rem; }
+.wit .arrow { color: var(--accent); font-size: 1.2rem; }
+.wit.rest { background: transparent; border: 1px dashed #d5dce3; }
+.ring.sm { width: 38px; height: 38px; border-width: 3px; font-size: 0.6rem; }
+.dbadge.sm { width: 38px; height: 38px; font-size: 0.9rem; border-radius: 10px; }
