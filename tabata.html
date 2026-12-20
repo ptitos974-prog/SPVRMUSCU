@@ -120,9 +120,11 @@ let muted=false,vib=true,flashOn=true,notifOn=true;
 try{const s=JSON.parse(localStorage.getItem('timer')||'{}');for(const m in cfg)Object.assign(cfg[m],s.cfg&&s.cfg[m]);muted=!!s.muted;vib=s.vib!==false;flashOn=s.flashOn!==false;notifOn=s.notifOn!==false}catch(e){}
 const save=()=>{try{localStorage.setItem('timer',JSON.stringify({cfg,muted,vib,flashOn,notifOn}))}catch(e){}};
 
-const NAMES={prep:'Préparer',work:'Exercice',rest:'Repos',crest:'Pause',done:'Terminé'};
-const COLORS={prep:'var(--yellow)',work:'var(--green)',rest:'var(--blue)',crest:'var(--blue)',done:'var(--white)'};
-let mode='tabata',elapsed=0,startedAt=null,lastKey='',laps=[];
+const NAMES={prep:'Préparer',work:'Exercice',rest:'Repos',crest:'Pause'};
+const COLORS={prep:'var(--yellow)',work:'var(--green)',rest:'var(--blue)',crest:'var(--blue)',next:'var(--white)'};
+const TITLES={tabata:'Tabata',rounds:'Rounds',chrono:'Chronomètre',minuteur:'Minuteur'};
+// series = séries terminées depuis le dernier « reset » ; à la fin d'une série le minuteur se relance à zéro, prêt pour la suivante
+let mode='tabata',elapsed=0,startedAt=null,lastKey='',laps=[],series=0;
 
 function segments(){
   const c=cfg[mode],cycles=c.cycles||1,rounds=c.rounds||1,out=[];
@@ -144,6 +146,16 @@ function beep(freq,dur){
   const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;
   o.type='square';o.frequency.value=freq;g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
   o.connect(g).connect(audio.destination);o.start(t);o.stop(t+dur);
+}
+// Petite mélodie ascendante Do-Mi-Sol-Do (fin de série)
+function melody(){
+  if(muted||!audio)return;
+  [[523.25,0],[659.25,.15],[783.99,.3],[1046.5,.45]].forEach(([f,d])=>{
+    const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+d;
+    o.type='square';o.frequency.value=f;
+    g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.25,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+.25);
+    o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.26);
+  });
 }
 const canVibrate='vibrate' in navigator;
 function buzz(p){if(vib&&canVibrate)try{navigator.vibrate(p)}catch(e){}}
@@ -174,7 +186,13 @@ function start(){
   startedAt=Date.now();buzz(200);wake(true);askNotif();render();
 }
 function pause(){if(startedAt){elapsed=now();startedAt=null;wake(false)}render()}
-function reset(){startedAt=null;elapsed=0;lastKey='';laps=[];wake(false);render()}
+function reset(keepSeries){startedAt=null;elapsed=0;lastKey='';laps=[];if(keepSeries!==true)series=0;wake(false);render()}
+// Série terminée : on la compte, on prévient (mélodie, vibration, flash, notification) et on repart de zéro, prêt pour la suivante
+function completeSeries(){
+  series++;
+  melody();buzz([100,50,100,50,100,50,200]);flash(6);notify('Série '+series+' terminée','Bravo ! 💪');
+  startedAt=null;elapsed=0;lastKey='';wake(false);
+}
 
 const PLAY='<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" stroke-width="2"/><path d="M42 32 69 50 42 68z" fill="currentColor" stroke="none"/></svg>';
 const PAUSE='<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" stroke-width="2"/><path d="M40 34v32M60 34v32" stroke-width="9" stroke-linecap="butt"/></svg>';
@@ -196,7 +214,7 @@ addEventListener('resize',refit);
 document.fonts&&document.fonts.addEventListener('loadingdone',refit);
 
 function render(){
-  let running=!!startedAt,finished=false;
+  let running=!!startedAt;
   if(mode==='chrono'){
     const ms=now(),last=laps[laps.length-1];
     set('phase',running?'En cours':ms?'En pause':'Prêt');
@@ -210,38 +228,36 @@ function render(){
     const segs=segments(),total=segs.reduce((a,s)=>a+s.sec,0),t=now()/1000;
     let i=0,end=0;
     while(i<segs.length&&t>=(end+=segs[i].sec))i++;
-    finished=i>=segs.length;
-    const s=finished?{type:'done',r:0,cy:0}:segs[i],remain=finished?0:Math.ceil(end-t);
+    if(running&&i>=segs.length){completeSeries();return render()}
+    const s=segs[i]||segs[0]||{type:'work',r:0,cy:0},remain=i<segs.length?Math.ceil(end-t):0;
     if(running){
       const key=i+':'+remain;
       if(key!==lastKey){
-        if(finished){beep(1320,1.2);buzz([500,200,500,200,800]);flash(6);notify('Séance terminée','Bravo !')}
-        else if(lastKey&&lastKey.split(':')[0]!=i){beep(1320,.6);buzz([400,100,400]);flash(3);notify(NAMES[s.type],fmt(s.sec))}
+        if(lastKey&&lastKey.split(':')[0]!=i){beep(1320,.6);buzz([400,100,400]);flash(3);notify(NAMES[s.type],fmt(s.sec))}
         else if(remain<=3&&remain<s.sec){beep(880,.15);buzz(150);flash(1,.6)}
         lastKey=key;
       }
-      if(finished){elapsed=total*1000;startedAt=null;running=false;wake(false)}
     }
     const single=mode==='minuteur';
-    set('phase',single&&!finished?'Minuteur':NAMES[s.type]);
+    set('phase',single?'Minuteur':NAMES[s.type]);
     set('clock',fmt(remain));
     set('total',fmt(Math.max(0,Math.ceil(total-t))));
     $('main').style.background=COLORS[s.type];
-    const n=segs[i+1],nt=n?n.type:'done';
-    $('next').style.background=COLORS[nt];
-    set('nextName',NAMES[nt]);set('nextTime',n?fmt(n.sec):'00:00');
-    counter('left',single?'':s.r,single?'':'Rounds restants');
+    const n=segs[i+1];
+    $('next').style.background=n?COLORS[n.type]:COLORS.next;
+    set('nextName',n?NAMES[n.type]:'Série '+(series+(running?2:1)));set('nextTime',fmt(n?n.sec:total));   // après la dernière phase : la série suivante
+    counter('left',single?series:s.r,single?(series===1?'Série':'Séries'):'Rounds restants');
     counter('right',mode==='tabata'?s.cy:'',mode==='tabata'?'Cycles restants':'');
   }
+  set('title',TITLES[mode]+(series&&mode!=='chrono'?' · '+series+(series>1?' séries':' série'):''));
   fit();
   const state=running?'p':'s';
   if(state!==shownPlay){$('play').innerHTML=running?PAUSE:PLAY;$('play').setAttribute('aria-label',running?'Pause':'Démarrer');shownPlay=state}
-  set('playLabel',running?'Pause':finished?'Recommencer':now()?'Reprendre':'Commencer');
+  set('playLabel',running?'Pause':now()?'Reprendre':'Commencer');
 }
 
 function setMode(m){
   pause();mode=m;reset();
-  set('title',{tabata:'Tabata',rounds:'Rounds',chrono:'Chronomètre',minuteur:'Minuteur'}[m]);
   $('gear').style.visibility=m==='chrono'?'hidden':'';
   document.querySelectorAll('nav button').forEach(b=>b.dataset.mode===m?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
 }
@@ -250,14 +266,12 @@ function drawMute(){
   $('mute').setAttribute('aria-label',muted?'Activer le son':'Couper le son');
 }
 
-$('play').onclick=()=>{
-  if(startedAt)return pause();
-  if($('playLabel').textContent==='Recommencer')reset();
-  start();
-};
-$('reset').onclick=reset;
+$('play').onclick=()=>{if(startedAt)return pause();start()};
+$('reset').onclick=()=>reset();
 $('mute').onclick=()=>{muted=!muted;save();drawMute()};
 $('main').onclick=e=>{if(mode==='chrono'&&startedAt&&!e.target.closest('#reset')){laps.push(now());render()}};
+// Double-tap sur l'écran : démarrer / pause (comme sur le modèle ; en chrono, un tap = un tour)
+$('main').ondblclick=e=>{if(mode!=='chrono'&&!e.target.closest('#reset'))$('play').click()};
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{if(b.dataset.mode!==mode)setMode(b.dataset.mode)});
 
 const isCount=k=>k==='rounds'||k==='cycles';
@@ -312,7 +326,7 @@ $('pOk').onclick=()=>{
   save();drawSettings();$('picker').close();
 };
 $('ok').onclick=()=>$('dlg').close();
-$('dlg').onclose=()=>reset();
+$('dlg').onclose=()=>reset(true);   // changer un réglage garde le compteur de séries
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&startedAt)wake(true)});
 
 drawMute();setMode('tabata');
