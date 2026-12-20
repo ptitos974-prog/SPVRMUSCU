@@ -65,7 +65,16 @@ function exerciseSessions(exId) {
         return sets.length ? { date: l.date, sets } : null;
     }).filter(Boolean);
 }
+// Barre d'action fixe de la fiche : ajouter l'exercice à la sélection en cours, ou à une séance
+function exerciseFoot(e) {
+    if (stack.some(s => s.screen === 'play' || s.screen === 'workout')) { foot(''); return; }   // pas pendant une séance
+    if (builder && stack.some(s => s.screen === 'picker')) {
+        const on = pick.sel.includes(e.id);
+        foot(`<button class="btn" data-act="exPick" data-id="${esc(e.id)}">${on ? '✓ SÉLECTIONNÉ · RETIRER' : '＋ AJOUTER À MA SÉANCE'}</button>`);
+    } else foot(`<button class="btn" data-act="addTo" data-id="${esc(e.id)}">＋ AJOUTER À UNE SÉANCE</button>`);
+}
 function viewExercise(e) {
+    exerciseFoot(e);
     const t = ui.exTab;
     const fav = data.favorites.includes(e.id);
     const tabs = `<div class="chips">${['Infos', 'Muscles', 'Historique', 'Progrès'].map(x => `<button class="chip ${t === x ? 'active' : ''}" data-act="ui" data-key="exTab" data-val="${x}">${x}</button>`).join('')}

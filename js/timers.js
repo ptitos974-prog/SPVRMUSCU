@@ -92,6 +92,15 @@ function modalBody() {
             ${modal.date >= today ? `<button class="btn" style="margin-top:6px" data-act="openPlan" data-date="${modal.date}">＋ PLANIFIER UNE SÉANCE</button>` : ''}
             <button class="btn outline" style="margin-top:8px" data-act="closeModal">FERMER</button>`;
     }
+    if (modal.type === 'addto') {
+        const e = getExercise(modal.id);
+        if (!e) return '<div class="empty">Exercice introuvable.</div>';
+        return `<h3>Ajouter « ${esc(e.name)} »</h3>
+            <button class="btn" data-act="addToNew">＋ NOUVELLE SÉANCE</button>
+            ${data.sessions.length ? '<div class="sl">Ou à une de mes séances</div>' : '<p class="muted" style="margin-top:6px">Tu n’as pas encore de séance perso : crée-la avec cet exercice.</p>'}
+            ${data.sessions.map(s => { const has = s.items.some(it => it.id === e.id); return `<div class="pickopt" data-act="addToMine" data-mine="${esc(s.id)}"><div class="name">${esc(s.name)}</div><div class="muted">${s.items.length} exercice${s.items.length > 1 ? 's' : ''}${has ? ' · ✓ déjà dedans' : ''}</div></div>`; }).join('')}
+            <button class="btn outline" style="margin-top:8px" data-act="closeModal">ANNULER</button>`;
+    }
     if (modal.type === 'pick') {
         const lvl = modal.lvl || 0, opts = planOptions(lvl);
         const row = (o, i) => `<div class="pickopt" data-act="planSet" data-i="${i}"><div class="name">${esc(o.name)}</div><div class="muted">${esc(o.sub)}</div></div>`;

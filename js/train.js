@@ -229,7 +229,8 @@ function pickRows() {
     const list = pickList(), shown = list.slice(0, 80);
     return `<div class="muted" id="pcount" style="margin:2px 0 8px">${pickCount(list.length)}</div>` +
         shown.map(e => `<div class="pickrow ${pick.sel.includes(e.id) ? 'sel' : ''}" data-act="pickToggle" data-id="${e.id}">${exerciseThumb(e)}
-        <div class="grow"><div class="name">${esc(e.name)}</div><div class="muted">${esc(e.group)} · ${esc(e.equipment)}</div></div><span class="chk">✓</span></div>`).join('') +
+        <div class="grow"><div class="name">${esc(e.name)}</div><div class="muted">${esc(e.group)} · ${esc(e.equipment)}</div></div>
+        <button class="mini" data-act="pickInfo" data-id="${esc(e.id)}" aria-label="Voir la fiche : ${esc(e.name)}">ℹ️</button><span class="chk">✓</span></div>`).join('') +
         (list.length > shown.length ? `<p class="muted center">${list.length - shown.length} autres exercices : précise ta recherche.</p>` : '') +
         (!list.length ? '<div class="empty">Aucun exercice trouvé.<br><button class="btn outline small" style="margin-top:10px" data-act="pickReset">Effacer la recherche et les filtres</button></div>' : '');
 }
@@ -242,12 +243,27 @@ function viewPicker() {
         <div id="pbody" style="margin-top:8px">${pickRows()}</div>
         ${foot(`<button class="btn pdone" data-act="pickDone">AJOUTER (${pick.sel.length})</button>`)}`;
 }
+// Valeurs proposées quand on ajoute un exercice à une séance
+const defaultItem = e => (e.type === 'cardio' ? { id: e.id, min: 15 } : { id: e.id, sets: 3, reps: e.unit === 's' ? 30 : 12, kg: 0 });
+// Ajoute un exercice à la fin d'une de « Mes séances » : 'added' | 'dup' | null (introuvable)
+function addExerciseToSession(sessionId, exId) {
+    const s = data.sessions.find(x => x.id === sessionId), e = getExercise(exId);
+    if (!s || !e) return null;
+    if (s.items.some(it => it.id === exId)) return 'dup';
+    s.items.push(defaultItem(e)); saveData();
+    return 'added';
+}
+// Nouvelle séance déjà garnie d'un exercice (depuis la fiche exercice)
+function startSessionWith(exId) {
+    const e = getExercise(exId); if (!e) return;
+    openBuilder(null); builder.items.push(defaultItem(e)); render();
+}
 function pickDone() {
     if (!builder) { stack.pop(); render(); return; }
     if (!pick.sel.length) { toast('Touche des exercices pour les sélectionner'); return; }
     pick.sel.forEach(id => {
         const e = getExercise(id); if (!e) return;
-        builder.items.push(e.type === 'cardio' ? { id, min: 15 } : { id, sets: 3, reps: e.unit === 's' ? 30 : 12, kg: 0 });
+        builder.items.push(defaultItem(e));
     });
     stack.pop(); render();
 }

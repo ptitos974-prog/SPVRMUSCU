@@ -6,7 +6,7 @@
    le bouton ‹ revient à l'écran précédent.
    ========================================================================== */
 
-const APP_VERSION = 'v11';
+const APP_VERSION = 'v12';
 const DATA_VERSION = 4;   // format des données sauvegardées / exportées
 const STORAGE_KEY = 'muscuProV2';
 const DRAFT_KEY = 'muscuProDraftV2';
@@ -289,5 +289,6 @@ function render(keep) {
     a11y(view); a11y($('foot'));
     $('title').textContent = title;
     view.scrollTop = st;
+    if (screen === 'picker' && pick.scroll) { view.scrollTop = pick.scroll; pick.scroll = 0; }   // retour d'une fiche : on retrouve sa place
     if (screen === 'workout') updateWorkoutProgress();
 }

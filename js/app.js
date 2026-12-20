@@ -85,6 +85,21 @@ document.addEventListener('click', e => {
             break;
         }
         case 'pickDone': pickDone(); break;
+        case 'pickInfo': pick.scroll = $('view').scrollTop; ui.exTab = 'Infos'; go('exercise', { id: d.id }); break;   // la sélection est conservée
+        case 'exPick': {   // depuis la fiche : (dé)sélectionner l'exercice puis revenir au sélecteur
+            const i = pick.sel.indexOf(d.id);
+            if (i >= 0) pick.sel.splice(i, 1); else pick.sel.push(d.id);
+            toast(i >= 0 ? 'Retiré de la sélection' : `✅ Sélectionné (${pick.sel.length})`);
+            back(); break;
+        }
+        case 'addTo': openModal({ type: 'addto', id: d.id }); break;
+        case 'addToNew': { const id = modal.id; const mEl = $('modal'); if (mEl) mEl.remove(); modal = null; startSessionWith(id); break; }
+        case 'addToMine': {
+            const r = addExerciseToSession(d.mine, modal.id), s = data.sessions.find(x => x.id === d.mine);
+            if (r === 'added') { toast(`✅ Ajouté à « ${s.name} »`); closeModal(); }
+            else if (r === 'dup') toast('Cet exercice est déjà dans cette séance');
+            break;
+        }
         case 'bmove': {
             const i = Number(d.i), j = i + Number(d.d);
             if (j >= 0 && j < builder.items.length) { [builder.items[i], builder.items[j]] = [builder.items[j], builder.items[i]]; render(true); }

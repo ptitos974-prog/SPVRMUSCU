@@ -29,7 +29,8 @@ vm.createContext(sandbox);
 
 const source = FILES.map(f => fs.readFileSync(path.join(jsDir, f + '.js'), 'utf8')).join('\n') + `
 ;({ suggestKg, loadStep, getDays, cleanItem, cleanEntry, cleanLog, sanitize, weekStart, weeklySeries, safeUrl, dayMinutes, fmtDuration, itemLabel,
-    freshData, dayKey, PROGRAMS, programsForLevel, LEVELS, EXERCISES, getExercise, allExercises, ui, render, go, setTab, startWorkout, finishWorkout, abandonWorkout, openModal, modalBody, saveSession, cleanEx, openBuilder, getBuilder: () => builder, setModal: v => { modal = v; }, deleteLog, scheduleWeek, weekRange,     setData: v => { data = v; }, getData: () => data, getWorkout: () => workout, getStack: () => stack, setWorkout: v => { workout = v; } })`;
+    freshData, dayKey, PROGRAMS, programsForLevel, LEVELS, EXERCISES, getExercise, allExercises, ui, render, go, setTab, viewExercise, pickRows, newPick, setPick: v => { pick = v; }, getPick: () => pick, setBuilder: v => { builder = v; }, setStack: v => { stack = v; }, getFoot: () => curFoot, addExerciseToSession, startSessionWith, defaultItem,
+    startWorkout, finishWorkout, abandonWorkout, openModal, modalBody, saveSession, cleanEx, openBuilder, getBuilder: () => builder, setModal: v => { modal = v; }, deleteLog, scheduleWeek, weekRange,     setData: v => { data = v; }, getData: () => data, getWorkout: () => workout, getStack: () => stack, setWorkout: v => { workout = v; } })`;
 const A = vm.runInContext(source, sandbox, { filename: 'muscupro-bundle.js' });
 const plain = x => JSON.parse(JSON.stringify(x));
 
@@ -310,6 +311,45 @@ test('planifier : on peut créer sa séance depuis le calendrier', () => {
     A.setModal({ type: 'pick', date, lvl: 0 });
     html = A.modalBody();
     assert(html.includes('Mes séances') && html.includes('Ma séance bras'));
+});
+
+test('transversal : sélecteur → fiche (ℹ️) et fiche → sélection / séance', () => {
+    A.setData(A.freshData());
+    A.setPick(A.newPick()); A.setBuilder({ id: null, name: '', items: [] });
+    assert(A.pickRows().includes('data-act="pickInfo" data-id="dev-couche"'), 'bouton ℹ️ sur chaque ligne du sélecteur');
+    // fiche ouverte depuis le sélecteur : on (dé)sélectionne l'exercice
+    A.setStack([{ screen: 'train' }, { screen: 'builder' }, { screen: 'picker' }, { screen: 'exercise', params: { id: 'curl' } }]);
+    A.viewExercise(A.getExercise('curl'));
+    assert(A.getFoot().includes('data-act="exPick"') && A.getFoot().includes('AJOUTER À MA SÉANCE'));
+    A.getPick().sel.push('curl'); A.viewExercise(A.getExercise('curl'));
+    assert(A.getFoot().includes('RETIRER'));
+    // fiche ouverte depuis la bibliothèque : ajouter à une séance
+    A.setBuilder(null); A.setStack([{ screen: 'exercises' }, { screen: 'exercise', params: { id: 'curl' } }]);
+    A.viewExercise(A.getExercise('curl'));
+    assert(A.getFoot().includes('data-act="addTo" data-id="curl"'));
+    // pas pendant une séance
+    A.setStack([{ screen: 'train' }, { screen: 'play' }, { screen: 'exercise', params: { id: 'curl' } }]);
+    A.viewExercise(A.getExercise('curl'));
+    assert.strictEqual(A.getFoot(), '');
+});
+test('transversal : ajouter un exercice à une séance existante ou nouvelle', () => {
+    A.setData(A.sanitize({ sessions: [{ id: 's1', name: 'Bras', items: [{ id: 'curl', sets: 3, reps: 12, kg: 8 }] }] }));
+    assert.strictEqual(A.addExerciseToSession('s1', 'gainage'), 'added');
+    assert.strictEqual(A.addExerciseToSession('s1', 'gainage'), 'dup', 'pas de doublon');
+    assert.strictEqual(A.addExerciseToSession('nope', 'gainage'), null);
+    assert.strictEqual(A.addExerciseToSession('s1', 'inconnu'), null);
+    const it = plain(A.getData().sessions[0].items[1]);
+    assert.deepStrictEqual(it, { id: 'gainage', sets: 3, reps: 30, kg: 0 }, 'gainage : 30 secondes par défaut');
+    assert.deepStrictEqual(plain(A.defaultItem(A.getExercise('tapis'))), { id: 'tapis', min: 15 });
+    assert.strictEqual(JSON.parse(store.muscuProV2).sessions[0].items.length, 2, 'sauvegardé');
+    A.setModal({ type: 'addto', id: 'curl' });
+    let html = A.modalBody();
+    assert(html.includes('NOUVELLE SÉANCE') && html.includes('data-act="addToMine"') && html.includes('déjà dedans'));
+    A.setData(A.freshData()); html = A.modalBody();
+    assert(html.includes('pas encore de séance perso'));
+    A.startSessionWith('pompes');
+    assert.deepStrictEqual(plain(A.getBuilder().items), [{ id: 'pompes', sets: 3, reps: 12, kg: 0 }]);
+    assert.strictEqual(A.getStack()[A.getStack().length - 1].screen, 'builder');
 });
 
 // ---------- cohérence des actions ----------
